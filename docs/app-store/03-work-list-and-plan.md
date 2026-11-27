@@ -9,7 +9,7 @@ User value is 1 to 5 and weighted highest. "Required" means required for App Rev
 | 1 | Permission before sending guest lists or floor plans to third-party AI | 3 | R (5.1.2(i)) | S | None | Yes |
 | 2 | Analytics off until opted in, honoring the website's saved choice; opt-out switch | 3 | R (5.1.1, 5.1.2) | M | None (reads and writes one existing column) | Yes |
 | 3 | Fix the segmented control that fills a third of the screen on wide displays | 4 | R (2.1), D | S | None | Yes |
-| 4 | Working demo account for App Review | 1 | R (2.1) | S | Low (one demo account's rows) | Script ready, production run is yours |
+| 4 | Working demo account for App Review | 1 | R (2.1) | S | Low (one demo account's rows) | Yes, seeded on production |
 | 5 | Accurate privacy manifest; pinned and locked SDK | 1 | R | S | None | Yes |
 | 6 | Guest list beside the floor plan on the Duo inner display and iPad, state kept across folds | 5 | D | L | None | Yes |
 | 7 | Header bands and bars correct with the Duo's side-mounted system bar | 3 | D | S | None | Yes |

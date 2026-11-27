@@ -23,6 +23,6 @@ Everything from the modernization pass on branch `claude/ios-app-modernization-a
 
 Three things need you before this can be submitted:
 
-1. **The reviewer's demo account is empty on production.** Run the seed script.
+1. **Sign in as the reviewer's demo account once.** It was seeded on production on 2026-11-27 and the data verified; the sign-in was not re-tested.
 2. **A signed-in user can edit their own billing flags** through the public API. The fix is a migration that is on staging only.
 3. **Sandbox purchases were not re-tested.** Buy each product once on TestFlight.

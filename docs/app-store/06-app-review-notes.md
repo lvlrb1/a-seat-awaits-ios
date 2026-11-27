@@ -7,18 +7,16 @@
 | Email | `ios-reviewer@aseatawaits.com` |
 | Password | Already saved in App Store Connect's sign-in fields (App Review Information). It is deliberately not written in this repository |
 | Environment | Production |
-| State today | **Empty.** The account exists and is confirmed, but it owns no events, passes or subscriptions (checked 2026-11-27). Its sample event has been deleted, and the sample is only ever provisioned once |
-| State after seeding | One event, "Emma & James's Wedding" (June 12, 2027, The Astorian, Houston): a 60 x 44 ft ballroom, a head table and eight rounds, a dance floor, band, bar, cake and gift tables, 72 guests in six groups with couples linked and dietary notes, every guest seated, a guest QR link, and a complimentary Premium Event Pass attached, which unlocks AI import, collaboration and export |
+| State before 2026-11-27 | Empty: no events, passes or subscriptions. Its sample event had been deleted, and the sample is only ever provisioned once |
+| State now (seeded on production 2026-11-27, with your go-ahead) | One event, "Emma & James's Wedding" (June 12, 2027, The Astorian, Houston): a 60 x 44 ft ballroom, a head table and eight rounds, a dance floor, band, bar, cake and gift tables, 72 guests in six groups with couples linked and dietary notes, every guest seated, a guest QR link, and a complimentary Premium Event Pass attached, which unlocks AI import, collaboration and export |
 
 ### Seeding it
 
 [demo-account/seed-demo-event.sql](demo-account/seed-demo-event.sql) does all of that in one run. It only touches rows owned by the demo account and does nothing if the event already exists. It was run on staging and produced 72 guests, 72 seated, 34 partner links, 9 tables, 5 shapes and one Premium pass attached.
 
-It has **not** been run on production, because you asked that production data not be edited directly. To finish:
+It was run on **production on 2026-11-27**, after you approved it. Checked afterwards with the account's own permissions (row-level security): 1 event, 72 guests, none unseated, at most 8 at a table, 9 tables, 5 shapes, 1 room, and one Premium pass attached with no unused pass left over.
 
-1. Open the Supabase SQL editor for the production project.
-2. Paste the script and run it.
-3. Sign in to the app as the demo account and confirm the event opens with all 72 guests seated.
+One step remains: sign in to the app as the demo account and confirm the event opens. I checked the data, not the sign-in.
 
 Because that account has no second pass, tapping Create Event shows the paywall, which is where the reviewer can test purchasing in the sandbox.
 

@@ -64,7 +64,7 @@ These affect the website or the shared backend. None was changed in production.
 | Finding | Impact | Status |
 |---|---|---|
 | Any signed-in user can edit `legacy_free`, `is_owner`, `subscription_tier`, `subscription_status` and `stripe_customer_id` on their own `users` row through the public API | A user can grant themselves free event creation | Guard written as a migration, applied and verified on **staging only**. Needs your review before production |
-| The App Review demo account (`ios-reviewer@aseatawaits.com`) has **no events** in production | A reviewer lands on an empty dashboard and a paywall | Seed script written and verified on staging. Running it on production is a checklist step |
+| The App Review demo account (`ios-reviewer@aseatawaits.com`) has **no events** in production | A reviewer would have landed on an empty dashboard and a paywall | Fixed: seeded on production 2026-11-27 with your approval |
 | Deleting an account from iOS does not cancel a Stripe subscription (the screen warns the user instead) | A web subscriber could keep being billed after deleting their account in the app | Not changed. Recommend cancelling in the `account-delete` function |
 | The iOS verification email links to `/auth/confirm`, which only exists as a universal link | Opening that email on a computer shows a 404 | Not changed. Needs a small web page |
 | The ChatGPT app's "manage plan" link points to `/pricing`, which 404s (the page is `/subscription`) | Dead link | Not changed |

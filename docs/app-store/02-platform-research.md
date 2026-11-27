@@ -75,7 +75,7 @@ Liquid Glass remains the system design language in iOS 27 and the compatibility 
 
 | Cause | Status |
 |---|---|
-| Demo account does not work or shows nothing | **Open.** The production demo account has no events. Seed script ready |
+| Demo account does not work or shows nothing | Seeded on production 2026-11-27. Sign in once to confirm |
 | In-app purchases not attached to the submission, or Paid Apps Agreement inactive | Yours to confirm in App Store Connect |
 | Subscription paywall missing terms, privacy or price | Compliant |
 | Thin review notes | Notes drafted in [07-app-review-notes.md](07-app-review-notes.md) |

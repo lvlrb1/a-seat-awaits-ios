@@ -10,7 +10,7 @@ Against the App Store Review Guidelines as last updated October 16, 2026. Paths 
 | 2.1(a) Completeness: crashes, dead ends | No crash in any tested flow. Loading, empty, offline and error states exist for the dashboard and workspace | Simulator runs on five devices; `EventListView.loadFailedState`, `OfflineBanner` | Run |
 | 2.1(a) Placeholder content | None. Scan found no "coming soon", lorem, TODO or test strings in user-facing text | grep over the source | Scan |
 | 2.1(b) In-app purchases complete and visible | Six consumable Event Passes and the Pro subscription load from StoreKit; the paywall has retry, partial-catalog and pending states | `Features/Account/PaywallView.swift`, `Services/SubscriptionStore.swift` | Code and unit tests. **Not purchased in sandbox in this pass** |
-| 2.1 Demo account | Credentials and a populated account must be supplied | [demo-account/seed-demo-event.sql](demo-account/seed-demo-event.sql) | **Open: production account is empty until the seed is run** |
+| 2.1 Demo account | Credentials and a populated account must be supplied | [demo-account/seed-demo-event.sql](demo-account/seed-demo-event.sql) | Seeded on production 2026-11-27 and read back with the account's own permissions. Sign-in itself not re-tested |
 | 2.3 Accurate metadata | Listing text drafted to match the build; each paid feature is labeled as paid | [05-app-store-listing.md](05-app-store-listing.md) | Drafted |
 | 2.3.10 Other platforms | No mention of Android, other stores or "on the web" purchasing | grep over the source: only neutral "billed through our website" status text for existing web subscribers | Scan |
 | 2.3.14 No prices in creative assets | Screenshots show no prices | [screenshots/](screenshots/) | Viewed |
@@ -53,7 +53,7 @@ Against the App Store Review Guidelines as last updated October 16, 2026. Paths 
 
 | Risk | Likelihood | Why | What to do |
 |---|---|---|---|
-| Demo account shows an empty dashboard | **High until fixed** | The production account has no events | Run the seed script, then sign in once to confirm |
+| Demo account sign-in fails or the data is changed before review | Low | The account is seeded and verified at the data level; the password was not re-tested, and a reviewer or tester could delete the event | Sign in once before submitting. The seed can be re-run safely |
 | In-app purchases unavailable to the reviewer | Medium | Depends on the Paid Apps Agreement being active and all eight products riding with the submission (this caused the July rejection) | Confirm in App Store Connect before submitting |
 | Reviewer asks how web subscribers are handled | Low to medium | 2.5.19 and 3.1.3(b) | Covered in the review notes |
 | Privacy and Terms links are PDFs | Low | Apple does not forbid it, but an HTML page is the safer form | Optional: publish HTML versions |
