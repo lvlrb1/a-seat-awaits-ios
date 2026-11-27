@@ -7,7 +7,7 @@
 
 import Foundation
 
-nonisolated struct Event: Codable, Identifiable, Equatable, Sendable {
+nonisolated struct Event: Codable, Identifiable, Equatable, Hashable, Sendable {
     let id: String
     var name: String
     var date: String?

@@ -15,6 +15,16 @@ struct EventListView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.colorScheme) private var scheme
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    /// Width of the dashboard and the safe-area insets on its sides. The list
+    /// runs edge to edge so the header band can reach under a side-mounted
+    /// system bar (iPhone Duo); rows add the insets back so cards never do.
+    @State private var dashboardWidth: CGFloat = 0
+    @State private var sideInsets = EdgeInsets()
+    /// The event opened from the two-column grid (programmatic navigation: a
+    /// list row can't hold two independent navigation links).
+    @State private var openedEvent: Event?
 
     @State private var store: EventStore
     @State private var showingCreate = false
@@ -111,6 +121,20 @@ struct EventListView: View {
         }
     }
 
+    /// Two columns of event cards where the width is regular and there is
+    /// room for both (the iPhone Duo's inner display, iPad). An even count
+    /// also divides cleanly at the Duo's fold.
+    private var cardColumns: Int {
+        let usable = dashboardWidth - sideInsets.leading - sideInsets.trailing
+        return horizontalSizeClass == .regular && usable >= 700 ? 2 : 1
+    }
+
+    /// Row insets: the dashboard gutter plus the side safe areas.
+    private func rowInsets(top: CGFloat, bottom: CGFloat, gutter: CGFloat = 18) -> EdgeInsets {
+        EdgeInsets(top: top, leading: gutter + sideInsets.leading,
+                   bottom: bottom, trailing: gutter + sideInsets.trailing)
+    }
+
     // MARK: Body
 
     var body: some View {
@@ -123,6 +147,17 @@ struct EventListView: View {
                 FloatingButton(title: "Create Event") { createEventTapped() }
                     .padding(.trailing, 20)
                     .padding(.bottom, 24)
+            }
+            .onGeometryChange(for: DashboardGeometry.self) { proxy in
+                DashboardGeometry(width: proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing,
+                                  leading: proxy.safeAreaInsets.leading,
+                                  trailing: proxy.safeAreaInsets.trailing)
+            } action: { geometry in
+                dashboardWidth = geometry.width
+                sideInsets = EdgeInsets(top: 0, leading: geometry.leading, bottom: 0, trailing: geometry.trailing)
+            }
+            .navigationDestination(item: $openedEvent) { event in
+                EventDetailView(event: event, supabase: supabase)
             }
             .undoSnackbar(store.undo)
             .toolbar(.hidden, for: .navigationBar)
@@ -232,15 +267,18 @@ struct EventListView: View {
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
             } else {
+                let columns = cardColumns
+                let rowWidth = columns == 2 ? Layout.wideContentWidth : Layout.contentWidth
+
                 sortRow(count: events.count)
-                    .readableWidth(Layout.contentWidth)
-                    .listRowInsets(EdgeInsets(top: 18, leading: 22, bottom: 4, trailing: 22))
+                    .readableWidth(rowWidth)
+                    .listRowInsets(rowInsets(top: 18, bottom: 4, gutter: 22))
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
 
                 ForEach(store.pendingInvites) { invite in
                     InviteCard(invite: invite) { await store.acceptInvite(invite) }
-                        .cardRow()
+                        .cardRow(width: rowWidth, insets: rowInsets(top: 7, bottom: 7))
                 }
 
                 // Asked once, only when the account has never answered here
@@ -249,9 +287,27 @@ struct EventListView: View {
                     AnalyticsConsentCard { granted in
                         Task { await appState.setAnalyticsConsent(granted) }
                     }
-                    .cardRow()
+                    .cardRow(width: rowWidth, insets: rowInsets(top: 7, bottom: 7))
                 }
 
+                if columns == 2 {
+                    // Wide displays: cards two to a row. Each card is its own
+                    // button; Delete lives in the long-press menu (a swipe
+                    // would act on the whole row, not one card).
+                    ForEach(EventGridRow.rows(events)) { row in
+                        HStack(alignment: .top, spacing: 14) {
+                            gridCard(row.first)
+                            if let second = row.second {
+                                gridCard(second)
+                            } else {
+                                Color.clear.frame(maxWidth: .infinity)
+                            }
+                        }
+                        // The row is as tall as its taller card; both fill it.
+                        .fixedSize(horizontal: false, vertical: true)
+                        .cardRow(width: rowWidth, insets: rowInsets(top: 7, bottom: 7))
+                    }
+                } else {
                 ForEach(events) { event in
                     ZStack {
                         EventCard(event: event, progress: store.progress(for: event.id))
@@ -260,7 +316,7 @@ struct EventListView: View {
                         } label: { EmptyView() }
                         .opacity(0)
                     }
-                    .cardRow()
+                    .cardRow(width: rowWidth, insets: rowInsets(top: 7, bottom: 7))
                     // Swipe is gated by a confirmation that names the event and its
                     // scale (F1); allowsFullSwipe off so a stray swipe can't delete.
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
@@ -275,6 +331,7 @@ struct EventListView: View {
                         } label: { Label("Delete Event", systemImage: "trash") }
                     }
                 }
+                }
 
                 // Clearance for the floating button.
                 Color.clear
@@ -287,8 +344,27 @@ struct EventListView: View {
         .listRowSpacing(0)
         .scrollContentBackground(.hidden)
         .background(Brand.canvas)
-        .ignoresSafeArea(edges: .top)
+        // Edge to edge: up under the status bar, and sideways so the header
+        // band reaches under a side-mounted system bar instead of stopping
+        // short of it. Rows put the side insets back (`rowInsets`).
+        .ignoresSafeArea(edges: [.top, .horizontal])
         .environment(\.defaultMinListRowHeight, 0)
+    }
+
+    /// One card in the two-column grid.
+    private func gridCard(_ event: Event) -> some View {
+        Button {
+            openedEvent = event
+        } label: {
+            EventCard(event: event, progress: store.progress(for: event.id), fillsHeight: true)
+                .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            Button(role: .destructive) {
+                eventPendingDeletion = event
+            } label: { Label("Delete Event", systemImage: "trash") }
+        }
     }
 
     // MARK: Header band
@@ -319,7 +395,8 @@ struct EventListView: View {
                 SearchField(text: $searchText, placeholder: "Search events", onPlum: true)
                     .padding(.top, 16)
             }
-            .padding(.horizontal, 24)
+            .padding(.leading, 24 + sideInsets.leading)
+            .padding(.trailing, 24 + sideInsets.trailing)
             // Clear the status bar / dynamic island (top safe area is ignored).
             .padding(.top, 64)
             .padding(.bottom, 20)
@@ -397,12 +474,34 @@ struct EventListView: View {
 private extension View {
     /// Card list rows: edge insets matching the dashboard gutter, no separator,
     /// clear background so the card shape shows on the canvas.
-    func cardRow() -> some View {
+    func cardRow(width: CGFloat = Layout.contentWidth,
+                 insets: EdgeInsets = EdgeInsets(top: 7, leading: 18, bottom: 7, trailing: 18)) -> some View {
         self
-            .readableWidth(Layout.contentWidth)
-            .listRowInsets(EdgeInsets(top: 7, leading: 18, bottom: 7, trailing: 18))
+            .readableWidth(width)
+            .listRowInsets(insets)
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
+    }
+}
+
+/// The dashboard's full width and side safe areas, read in one pass.
+nonisolated private struct DashboardGeometry: Equatable, Sendable {
+    var width: CGFloat
+    var leading: CGFloat
+    var trailing: CGFloat
+}
+
+/// Events paired up for the two-column dashboard.
+nonisolated struct EventGridRow: Identifiable, Equatable, Sendable {
+    let first: Event
+    let second: Event?
+    var id: String { first.id }
+
+    static func rows(_ events: [Event]) -> [EventGridRow] {
+        stride(from: 0, to: events.count, by: 2).map { index in
+            EventGridRow(first: events[index],
+                         second: index + 1 < events.count ? events[index + 1] : nil)
+        }
     }
 }
 
@@ -510,6 +609,8 @@ private struct AnalyticsConsentCard: View {
 private struct EventCard: View {
     let event: Event
     let progress: EventProgress?
+    /// Stretch to the row's height, so two cards side by side match.
+    var fillsHeight = false
 
     private var subtitle: String? {
         let date = event.displayDate
@@ -560,7 +661,7 @@ private struct EventCard: View {
             }
         }
         .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: fillsHeight ? .infinity : nil, alignment: .topLeading)
         .brandCard()
     }
 }
