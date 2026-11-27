@@ -61,6 +61,8 @@ struct ManageAccountView: View {
             }
             .background(Brand.canvas.ignoresSafeArea())
             .scrollIndicators(.hidden)
+            // Lets the hero band draw past the scroll view's side edges.
+            .scrollClipDisabled()
             .toolbar(.hidden, for: .navigationBar)
             .ignoresSafeArea(edges: .top)
             .task { if store.snapshot == nil { await store.load() } }

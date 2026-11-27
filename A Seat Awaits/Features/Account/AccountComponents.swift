@@ -233,6 +233,10 @@ struct AccountHeroHeader: View {
                         .offset(x: -50, y: -80)
                 }
                 .clipped()
+                // Reach under a side-mounted system bar (iPhone Duo) instead
+                // of stopping short of it. The host scroll view disables
+                // clipping so the band can.
+                .ignoresSafeArea(.container, edges: .horizontal)
 
             VStack(spacing: 0) {
                 Text("Account")

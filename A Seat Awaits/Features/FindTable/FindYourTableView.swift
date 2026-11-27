@@ -404,7 +404,7 @@ struct FindYourTableView: View {
                         .offset(x: 60, y: -90)
                 }
                 .clipped()
-                .ignoresSafeArea(edges: .top)
+                .ignoresSafeArea(edges: [.top, .horizontal])
 
             ScrollView {
                 VStack(spacing: 0) {
