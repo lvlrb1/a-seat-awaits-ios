@@ -232,6 +232,11 @@ struct EventDetailView: View {
                 await loadEventPass()
             }
         }
+        .onAppear {
+            if event.isSample == true {
+                Analytics.capture(.sampleEventViewed, ["event_id": event.id])
+            }
+        }
         .alert("Something went wrong",
                isPresented: Binding(get: { store.errorMessage != nil },
                                     set: { if !$0 { store.errorMessage = nil } })) {

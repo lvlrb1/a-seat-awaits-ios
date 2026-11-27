@@ -19,9 +19,13 @@ nonisolated struct Guest: Codable, Identifiable, Equatable, Sendable {
     var notes: String?
     var createdAt: String?
     var updatedAt: String?
+    /// The guest's partner (plus-one), when the two were imported or linked
+    /// as a couple. Auto-seat keeps partners at the same table.
+    var partnerId: String? = nil
 
     enum CodingKeys: String, CodingKey {
         case id, name, email, notes
+        case partnerId = "partner_id"
         case eventId = "event_id"
         case groupId = "group_id"
         case groupName = "group_name"

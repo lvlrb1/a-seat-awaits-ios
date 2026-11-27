@@ -626,11 +626,22 @@ private struct EventCard: View {
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(event.name)
-                    .scaledFont(size: 18, weight: .bold)
-                    .tracking(-0.2)
-                    .foregroundStyle(Brand.textPrimary)
-                    .lineLimit(2)
+                if event.isSample == true {
+                    TitleBadgeRow {
+                        Text(event.name)
+                            .scaledFont(size: 18, weight: .bold)
+                            .tracking(-0.2)
+                            .foregroundStyle(Brand.textPrimary)
+                    } badge: {
+                        TagPill.neutral("Sample")
+                    }
+                } else {
+                    Text(event.name)
+                        .scaledFont(size: 18, weight: .bold)
+                        .tracking(-0.2)
+                        .foregroundStyle(Brand.textPrimary)
+                        .lineLimit(2)
+                }
 
                 if let subtitle {
                     HStack(spacing: 6) {

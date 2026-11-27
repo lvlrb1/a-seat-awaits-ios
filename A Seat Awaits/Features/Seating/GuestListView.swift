@@ -29,6 +29,7 @@ struct GuestListView: View {
     /// Set from inside the detail sheet; acted on once the sheet has dismissed
     /// so the tab switch never fights the sheet's dismissal animation.
     @State private var pendingFloorPlanGuest: Guest?
+    @State private var isAutoSeating = false
 
     enum GuestFilter: Equatable {
         case all
@@ -321,8 +322,55 @@ struct GuestListView: View {
 
     // MARK: - Footer
 
+    /// "Seat the remaining N": a first draft of the seating in one tap, the
+    /// same action (and the same algorithm) as the website's.
+    @ViewBuilder
+    private var autoSeatButton: some View {
+        let open = store.stats.open
+        if store.canEdit, open > 0, !store.tables.isEmpty {
+            let preview = store.autoSeatPreview
+            if preview.openSeats > 0 {
+                Button {
+                    guard !isAutoSeating else { return }
+                    isAutoSeating = true
+                    Task {
+                        await store.autoSeatWithUndo()
+                        isAutoSeating = false
+                    }
+                } label: {
+                    HStack(spacing: 8) {
+                        if isAutoSeating {
+                            ProgressView()
+                        } else {
+                            Image(systemName: "wand.and.stars")
+                                .scaledFont(size: 14, weight: .bold)
+                        }
+                        Text("Seat the remaining \(open)")
+                            .scaledFont(size: 14, weight: .bold)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                    .foregroundStyle(Brand.accent)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background(Brand.plumChipFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(isAutoSeating)
+                .accessibilityHint("Seats unassigned guests in open seats, keeping groups and couples together. You can undo it.")
+            } else {
+                Text("Every seat is taken. Add a table to seat the remaining \(open).")
+                    .scaledFont(size: 13)
+                    .foregroundStyle(Brand.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
     private var footer: some View {
         VStack(spacing: 8) {
+            autoSeatButton
             HStack {
                 let stats = store.stats
                 Text("\(stats.assigned) of \(stats.total) seated")

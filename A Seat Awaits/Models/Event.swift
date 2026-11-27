@@ -20,9 +20,16 @@ nonisolated struct Event: Codable, Identifiable, Equatable, Hashable, Sendable {
     var slug: String?
     var createdAt: String?
     var updatedAt: String?
+    /// The practice event every new account starts with.
+    var isSample: Bool? = nil
+    /// Whether the guest-facing lookup page lists who else is at the table.
+    /// Off unless the host turns it on (the website's "sitting with" switch).
+    var showTablemates: Bool? = nil
 
     enum CodingKeys: String, CodingKey {
         case id, name, date, location, description, slug
+        case isSample = "is_sample"
+        case showTablemates = "show_tablemates"
         case ownerId = "owner_id"
         case qrCodeToken = "qr_code_token"
         case roomWidthFt = "room_width_ft"

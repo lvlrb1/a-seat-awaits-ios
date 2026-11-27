@@ -664,6 +664,66 @@ final class SeatingStore {
         presentAssignUndo(previous, message: message)
     }
 
+    // MARK: - Auto-seat ("Seat the rest")
+
+    /// How many guests are still unseated and how many seats are open, for the
+    /// "Seat the remaining N" action.
+    var autoSeatPreview: AutoSeat.Plan {
+        AutoSeat.plan(guests: guests, tables: tables)
+    }
+
+    /// Seats every unseated guest that fits, keeping groups and couples
+    /// together (see `AutoSeat`), with one undo that unseats them all again.
+    /// Returns the plan that was applied, or nil when a write failed.
+    @discardableResult
+    func autoSeatWithUndo() async -> AutoSeat.Plan? {
+        let plan = AutoSeat.plan(guests: guests, tables: tables)
+        guard !plan.assignments.isEmpty else { return plan }
+
+        var previous: [String: String?] = [:]
+        var byTable: [String: [Guest]] = [:]
+        var tableOrder: [String] = []
+        for assignment in plan.assignments {
+            guard let guest = guests.first(where: { $0.id == assignment.guestId }) else { continue }
+            previous[guest.id] = guest.tableId
+            if byTable[assignment.tableId] == nil { tableOrder.append(assignment.tableId) }
+            byTable[assignment.tableId, default: []].append(guest)
+        }
+
+        // One write per table. Stop at the first failure and put back what
+        // already went through, so a half-applied plan never lingers.
+        var applied: [String] = []
+        for tableId in tableOrder {
+            await assign(byTable[tableId] ?? [], toTable: tableId)
+            if errorMessage != nil {
+                for done in applied {
+                    let ids = Set((byTable[done] ?? []).map(\.id))
+                    await assign(guests.filter { ids.contains($0.id) }, toTable: nil)
+                }
+                return nil
+            }
+            applied.append(tableId)
+        }
+
+        let seated = plan.assignments.count
+        var message = "Seated \(seated) guest\(seated == 1 ? "" : "s")."
+        if plan.unplaced > 0 {
+            message += " \(plan.unplaced) still need\(plan.unplaced == 1 ? "s" : "") a seat."
+        }
+        undo.show(message) { [weak self] in
+            guard let self else { return }
+            Task {
+                let ids = Set(previous.keys)
+                await self.assign(self.guests.filter { ids.contains($0.id) }, toTable: nil)
+                Analytics.capture(.autoSeatUndone, ["event_id": self.event.id, "guests": ids.count])
+            }
+        }
+        Analytics.capture(.autoSeatApplied,
+                          ["event_id": event.id, "seated": seated,
+                           "unplaced": plan.unplaced, "sample": event.isSample == true])
+        return plan
+    }
+
     private func assignMessage(name: String, toTable tableId: String?) -> String {
         if let table = table(withId: tableId)?.name { return "Seated \(name) at \(table)." }
         return "Unseated \(name)."

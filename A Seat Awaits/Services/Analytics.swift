@@ -35,6 +35,8 @@ nonisolated enum AnalyticsEvent: String, CaseIterable, Sendable {
     case guestImportFailed = "guest_import_failed"
     case seatingCompleted = "seating_completed"
     case autoSeatApplied = "auto_seat_applied"
+    case autoSeatUndone = "auto_seat_undone"
+    case qrTablematesToggled = "qr_tablemates_toggled"
     case shareLinkGenerated = "share_link_generated"
     case qrCodePublished = "qr_code_published"
     case guestLookupSubmitted = "guest_lookup_submitted"
