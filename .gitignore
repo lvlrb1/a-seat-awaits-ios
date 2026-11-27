@@ -15,7 +15,8 @@ DerivedData/
 # Swift Package Manager
 .swiftpm/
 .build/
-Package.resolved
+# Package.resolved IS committed: it pins the exact dependency versions that
+# were built and tested, so an archive never silently picks up a newer SDK.
 
 # Secrets / environment-specific config (never commit real keys)
 Secrets.plist

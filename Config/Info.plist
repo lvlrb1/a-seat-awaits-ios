@@ -22,6 +22,15 @@
 		</dict>
 	</array>
 	<!--
+	  Launch screen: the brand plum, so launch flows straight into the plum
+	  splash instead of flashing white first.
+	-->
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+	</dict>
+	<!--
 	  The in-app drag payload for seating a guest by dragging them from the
 	  list onto a floor-plan table (Features/Seating/GuestDrag.swift).
 	-->
