@@ -7,9 +7,10 @@ the app — only the public anon key.
 
 ## Requirements
 
-- **Xcode 27** (the project uses object format 110 / iOS 27 SDK). On this machine
-  that is `/Applications/Xcode-beta.app`.
-- An iOS 27 simulator (e.g. *iPhone 17 Pro*).
+- **Xcode 27.2** with the iOS 27.2 SDK (`/Applications/Xcode.app`).
+- An iOS 27.2 simulator. The *iPhone Duo* simulator needs the 27.1 runtime or
+  later (`xcodebuild -downloadPlatform iOS`).
+- Deployment target: iOS 18.0. iPhone and iPad.
 
 ## Configuration (required before first run)
 
@@ -75,16 +76,20 @@ After changing these values, redeploy `apple-pass-sync`, `apple-iap-sync`, and
 open "A Seat Awaits.xcodeproj"   # opens in the default Xcode — use Xcode 27
 ```
 
-In Xcode: select the **A Seat Awaits** scheme + an **iOS 27** simulator and press
-**⌘R**. Run tests with **⌘U**.
+In Xcode: select the **A Seat Awaits Dev** scheme (staging) and an **iOS 27.2**
+simulator and press **⌘R**. Run tests with **⌘U**. Archive with the
+**A Seat Awaits** scheme (production).
 
 From the command line:
 
 ```bash
-export DEVELOPER_DIR=/Applications/Xcode-beta.app/Contents/Developer
-xcodebuild -project "A Seat Awaits.xcodeproj" -scheme "A Seat Awaits" \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=27.0' test
+xcodebuild -project "A Seat Awaits.xcodeproj" -scheme "A Seat Awaits Dev" \
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.2' test
 ```
+
+A development build can also be started signed in and on a named screen, for
+layout checks and screenshots (see `Services/DebugLaunch.swift`; it is compiled
+out of Release).
 
 ## Architecture
 
@@ -95,15 +100,21 @@ xcodebuild -project "A Seat Awaits.xcodeproj" -scheme "A Seat Awaits" \
 | Models | `Models/` — `Event`, `Guest`, `SeatingTable`, `GuestGroup`, `AuthSession`, `UserProfile` |
 | Business logic | `Models/SeatingLogic.swift` — filtering, sorting, stats, capacity (unit-tested) |
 | State / services | `Services/` — `AppState`, `EventStore`, `SeatingStore` (`@Observable`, `@MainActor`) |
-| UI | `Features/` — Auth (splash + sign up/in + Apple), Events, Seating (Guests/Tables workspace, floor plan), Find Your Table, Account |
+| UI | `Features/` — Auth (splash + sign up/in), Events, Seating (Guests/Tables workspace, floor plan), Find Your Table, Account |
 | Theme | `Theme/Theme.swift` — brand palette (`#43204f`), hero/orb background, cards |
 
 ### Notes
 
-- **Sign in with Apple** is wired (button + nonce + Supabase `id_token` grant).
-  To enable end-to-end, add the "Sign in with Apple" capability to the target
-  and enable the Apple provider in Supabase. Email/password works out of the box.
-- **Billing** (plan upgrades) is handled on the web via Stripe; the Account
-  screen reflects the user's tier and links out to manage billing.
-- Subscription/usage limits are enforced server-side by the web API; the app
-  talks to Supabase directly, so those limits are not re-enforced client-side.
+- **Sign-in** is email and password only. Sign in with Apple was removed in
+  July 2026; guideline 4.8 only requires it alongside another third-party login.
+- **Purchases** use StoreKit 2 (Event Pass consumables and the Pro
+  subscription). Purchases made on the website through Stripe are honored, and
+  the app never links to web checkout.
+- **Layout** adapts by size class, size and the fold, never by device model.
+  `Models/WorkspaceLayout.swift` decides how the event workspace arranges the
+  guest list and floor plan (tabs, side by side, stacked, split on the iPhone
+  Duo's fold).
+- **Privacy:** analytics are off until the account opts in (the same choice the
+  website records in `users.analytics_consent`), and AI import asks permission
+  before sending anything to third-party AI.
+- **App Store submission** materials are in `docs/app-store/`.

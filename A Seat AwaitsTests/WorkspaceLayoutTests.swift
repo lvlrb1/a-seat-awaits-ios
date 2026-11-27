@@ -76,7 +76,10 @@ struct WorkspaceLayoutTests {
         #expect(layout.floorPlan.minY == 0)
         #expect(layout.floorPlan.maxY == layout.guests.minY)
         #expect(layout.guests.maxY == size.height)
-        #expect(layout.floorPlan.height > layout.guests.height)
+        // The list gets the larger share: search, filters and the seated
+        // count take a fixed part of its pane.
+        #expect(layout.guests.height >= layout.floorPlan.height)
+        #expect(layout.floorPlan.height >= 300)
         #expect(layout.guests.width == size.width)
     }
 

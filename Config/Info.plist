@@ -22,6 +22,13 @@
 		</dict>
 	</array>
 	<!--
+	  The share sheet for the event QR code (a PNG) offers "Save Image". iOS
+	  terminates an app that reaches that action without this add-only purpose
+	  string. Nothing is ever read from the photo library.
+	-->
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Lets you save your event's QR code to your photo library when you choose Save Image.</string>
+	<!--
 	  Launch screen: the brand plum, so launch flows straight into the plum
 	  splash instead of flashing white first.
 	-->

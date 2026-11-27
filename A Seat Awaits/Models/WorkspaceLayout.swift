@@ -58,8 +58,10 @@ nonisolated struct WorkspaceLayout: Equatable, Sendable {
     /// Guest list column: a share of the width, kept within a readable range.
     static let guestColumnFraction: CGFloat = 0.38
     static let guestColumnRange: ClosedRange<CGFloat> = 320...420
-    /// Share of the height the floor plan takes when stacked.
-    static let stackedFloorPlanFraction: CGFloat = 0.56
+    /// Share of the height the floor plan takes when stacked. A little under
+    /// half: the guest list spends a fixed part of its pane on search, filters
+    /// and the seated count, so it needs the larger share to show rows.
+    static let stackedFloorPlanFraction: CGFloat = 0.48
     /// A pane is never placed in a sliver beside the fold narrower than this.
     static let minPaneExtent: CGFloat = 240
 
