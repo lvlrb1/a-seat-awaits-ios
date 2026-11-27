@@ -5,9 +5,9 @@
 //  Backs the per-event Collaborators screen reached from an event's More tab.
 //  Unlike the account-wide `CollaboratorsStore`, this is scoped to a single
 //  event and adds the *invite* path: the owner can grant a person access by
-//  inserting a pending `event_invitations` row directly (RLS allows the owner),
-//  mirroring the web's `POST /api/events/invite` exactly — token, payload, and
-//  per-event plan limit. No email is sent (no web/email backend is reachable
+//  creating a pending invitation through `create_event_invitation_enforced`,
+//  the database function the website uses, so the per-event plan limit is
+//  enforced server-side. No email is sent (no web/email backend is reachable
 //  from the native app); the invitee accepts in-app via the existing pending-
 //  invites flow, or the owner shares the generated `{site}/invite/{token}` link.
 //
@@ -252,7 +252,7 @@ final class EventCollaboratorsStore {
             errorMessage = "\(email) already has access to this event (or a pending invite)."
             return nil
         }
-        guard let userId = await supabase.currentUser?.id else {
+        guard await supabase.currentUser != nil else {
             errorMessage = "You're signed out. Please sign in again to invite collaborators."
             return nil
         }
@@ -263,17 +263,26 @@ final class EventCollaboratorsStore {
 
         let token = UUID().uuidString.lowercased()
         do {
-            let rows = try await supabase.insert(
+            // Through the same database function the website uses, so the
+            // plan's collaborator cap and duplicate checks are enforced by the
+            // server, not only by this screen. It returns the new row's id.
+            let invitationId = try await supabase.rpc(
+                "create_event_invitation_enforced",
+                params: CreateInvitationParams(
+                    p_event_id: event.id,
+                    p_invitee_name: trimmedName,
+                    p_invitee_email: normalizedEmail,
+                    p_token: token,
+                    p_role: role.dbValue),
+                as: String.self)
+            let rows = try await supabase.select(
                 "event_invitations",
-                values: NewInvitationDTO(
-                    event_id: event.id,
-                    inviter_id: userId,
-                    invitee_name: trimmedName,
-                    invitee_email: normalizedEmail,
-                    token: token,
-                    status: "pending",
-                    role: role.dbValue),
-                returning: [PendingInvitationRecord].self)
+                query: [
+                    URLQueryItem(name: "select",
+                                 value: "id,event_id,inviter_id,invitee_name,invitee_email,role,status,token,created_at"),
+                    URLQueryItem(name: "id", value: "eq.\(invitationId)"),
+                ],
+                as: [PendingInvitationRecord].self)
             guard let created = rows.first else {
                 errorMessage = "The invitation could not be created. Please try again."
                 return nil
@@ -489,14 +498,13 @@ private nonisolated struct InvitationStatusParams: Encodable, Sendable {
     let p_event_id: String
 }
 
-private nonisolated struct NewInvitationDTO: Encodable, Sendable {
-    let event_id: String
-    let inviter_id: String
-    let invitee_name: String
-    let invitee_email: String
-    let token: String
-    let status: String
-    let role: String
+/// Arguments of `public.create_event_invitation_enforced`.
+private nonisolated struct CreateInvitationParams: Encodable, Sendable {
+    let p_event_id: String
+    let p_invitee_name: String
+    let p_invitee_email: String
+    let p_token: String
+    let p_role: String
 }
 
 private nonisolated struct ShareRolePatchDTO: Encodable, Sendable {
