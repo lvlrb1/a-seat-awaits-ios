@@ -587,6 +587,8 @@ struct ReviewImportView: View {
         do {
             let count = try await store.addGuests(drafts) { done in importProgress = done }
             importedCount = count
+            Analytics.capture(.guestImportCompleted,
+                              ["event_id": store.event.id, "guest_count": count])
             // Celebrate, then dismiss once the animation has had a beat to play.
             withAnimation(.easeInOut(duration: 0.25)) {
                 isImporting = false

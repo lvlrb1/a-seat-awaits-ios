@@ -100,6 +100,7 @@ final class QRCodeStore {
             }
             do {
                 token = try await persistToken(candidate)
+                Analytics.capture(.qrCodePublished, ["event_id": eventID])
             } catch {
                 phase = .failed(Self.message(error,
                     fallback: "Couldn't create the guest link. Please try again."))
@@ -175,6 +176,7 @@ final class QRCodeStore {
                 return try QRImageExportFile.write(data, eventName: name, slug: slug)
             }.value
             shareItem = QRSharePayload(fileURL: url, link: shareURL, eventName: eventName)
+            Analytics.capture(.shareLinkGenerated, ["event_id": eventID, "role": "viewer"])
         } catch {
             phase = .failed(Self.message(error,
                 fallback: "Couldn't prepare the QR image to share. Please try again."))

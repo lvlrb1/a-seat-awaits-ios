@@ -76,6 +76,13 @@ struct PaywallView: View {
             .background(Brand.canvas.ignoresSafeArea())
             .navigationTitle(navigationTitle)
             .navigationBarTitleDisplayMode(.inline)
+            .onAppear {
+                if case .upgrade(_, let from) = mode {
+                    Analytics.capture(.viewPricing, ["surface": "upgrade", "tier": from.rawValue])
+                } else {
+                    Analytics.capture(.viewPricing, ["surface": "paywall"])
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close") { dismiss() }
@@ -461,17 +468,24 @@ struct PaywallView: View {
 
     private func purchasePass(_ product: Product, eventId: String?) async {
         guard let subscriptions else { return }
-        await handleOutcome(await subscriptions.purchasePass(product, eventId: eventId))
+        Analytics.capture(.passCheckoutStarted,
+                          ["tier": product.id, "event_id": eventId ?? "unattached", "provider": "apple"])
+        await handleOutcome(await subscriptions.purchasePass(product, eventId: eventId),
+                            completed: .passPurchaseCompleted, productId: product.id)
     }
 
     private func purchaseSubscription(_ product: Product) async {
         guard let subscriptions else { return }
-        await handleOutcome(await subscriptions.purchase(product))
+        Analytics.capture(.subscriptionCheckoutStarted, ["product": product.id])
+        await handleOutcome(await subscriptions.purchase(product),
+                            completed: .subscriptionPurchaseCompleted, productId: product.id)
     }
 
-    private func handleOutcome(_ result: Result<SubscriptionStore.PurchaseOutcome, SubscriptionStore.PurchaseError>) async {
+    private func handleOutcome(_ result: Result<SubscriptionStore.PurchaseOutcome, SubscriptionStore.PurchaseError>,
+                               completed: AnalyticsEvent, productId: String) async {
         switch result {
         case .success(.success):
+            Analytics.capture(completed, ["product": productId, "provider": "apple"])
             didPurchase = true
             await account.refreshBillingState()
             dismiss()
@@ -495,6 +509,7 @@ struct PaywallView: View {
                     if let message = await subscriptions?.restorePurchases() {
                         errorMessage = message
                     } else {
+                        Analytics.capture(.purchasesRestored)
                         await account.refreshBillingState()
                         showRestoreDone = true
                     }

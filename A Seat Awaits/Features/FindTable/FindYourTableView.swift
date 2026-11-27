@@ -586,6 +586,9 @@ struct FindYourTableView: View {
             if Task.isCancelled { return }
             suggestions = results
             errorMessage = nil
+            // Same outcome names as the website's guest page.
+            Analytics.capture(.guestLookupSubmitted,
+                              ["outcome": results.isEmpty ? "none" : (results.count == 1 ? "found" : "choose")])
         } catch {
             if Task.isCancelled || FriendlyError.isCancellation(error) { return }
             suggestions = []

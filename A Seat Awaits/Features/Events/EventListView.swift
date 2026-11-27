@@ -243,6 +243,15 @@ struct EventListView: View {
                         .cardRow()
                 }
 
+                // Asked once, only when the account has never answered here
+                // or on the website. Analytics stay off until a yes.
+                if appState.analyticsConsentLoaded && appState.analyticsConsent == nil {
+                    AnalyticsConsentCard { granted in
+                        Task { await appState.setAnalyticsConsent(granted) }
+                    }
+                    .cardRow()
+                }
+
                 ForEach(events) { event in
                     ZStack {
                         EventCard(event: event, progress: store.progress(for: event.id))
@@ -454,6 +463,45 @@ private struct InviteCard: View {
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .strokeBorder(Brand.warningBorder, lineWidth: 1)
         )
+    }
+}
+
+// MARK: - Analytics consent card
+
+/// The one-time analytics question. Analytics are off until the planner says
+/// yes; either answer is saved to their account (shared with the website) and
+/// can be changed in Account, Data & Privacy.
+private struct AnalyticsConsentCard: View {
+    let onAnswer: (Bool) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "chart.bar.xaxis")
+                    .scaledFont(size: 16, weight: .semibold)
+                    .foregroundStyle(Brand.accent)
+                    .frame(width: 36, height: 36)
+                    .background(Brand.plumChipFill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Help improve A Seat Awaits?")
+                        .scaledFont(size: 15, weight: .bold)
+                        .foregroundStyle(Brand.textPrimary)
+                    Text("Share how you use the app so we can fix what gets in your way. Never your guests' details, and never for ads. Change this anytime in Account.")
+                        .scaledFont(size: 13)
+                        .foregroundStyle(Brand.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            HStack(spacing: 10) {
+                Button("No Thanks") { onAnswer(false) }
+                    .buttonStyle(.secondaryOutline)
+                Button("Share Analytics") { onAnswer(true) }
+                    .buttonStyle(.primaryBrand)
+            }
+        }
+        .padding(14)
+        .brandCard()
     }
 }
 

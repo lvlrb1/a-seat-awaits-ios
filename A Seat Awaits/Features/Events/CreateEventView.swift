@@ -293,13 +293,14 @@ struct CreateEventView: View {
             // the default (oldest) pass — that one the trigger claims anyway.
             let chosenPassId = (selectedPass?.id != unattachedPasses.first?.id)
                 ? selectedPass?.id : nil
-            try await store.create(
+            let event = try await store.create(
                 name: name.trimmingCharacters(in: .whitespaces),
                 date: hasDate ? Self.isoDate.string(from: date) : nil,
                 location: location,
                 description: description,
                 preferredPassId: chosenPassId
             )
+            Analytics.capture(.eventCreated, ["event_id": event.id])
             dismiss()
         } catch {
             // The database's entitlement trigger is the authoritative gate:

@@ -48,6 +48,9 @@ struct ImportGuestsView: View {
     @State private var showFileImporter = false
     @State private var importError: String?
     @State private var isStructuring = false
+    /// The AI data-sharing permission sheet (guideline 5.1.2(i)); shown the
+    /// first time an AI import would send the list off the device.
+    @State private var showingAIConsent = false
     @FocusState private var editorFocused: Bool
 
     /// File types the picker accepts: Excel + CSV/text.
@@ -155,6 +158,27 @@ struct ImportGuestsView: View {
                 StructuringOverlay()
                     .transition(.opacity)
             }
+        }
+        .sheet(isPresented: $showingAIConsent) {
+            AIConsentSheet(
+                kind: .guestList,
+                // A typed list can still be structured on the device; a
+                // spreadsheet can't, so that choice is only offered for text.
+                withoutAITitle: pickedFile == nil ? "Import Without AI" : nil,
+                onAllow: {
+                    AIDataConsent.set(true, userId: appState.currentUserId)
+                    Analytics.capture(.aiConsentAnswered, ["kind": "guest_list", "granted": true])
+                    showingAIConsent = false
+                    startImport(useAI: true)
+                },
+                onWithoutAI: {
+                    showingAIConsent = false
+                    startImport(useAI: false)
+                },
+                onDecline: {
+                    Analytics.capture(.aiConsentAnswered, ["kind": "guest_list", "granted": false])
+                    showingAIConsent = false
+                })
         }
     }
 
@@ -431,6 +455,17 @@ struct ImportGuestsView: View {
         editorFocused = false
         guard hasInput, !isStructuring, !atCapacity else { return }
 
+        // Nothing leaves the device for AI until the planner has said yes.
+        if aiAllowed && !AIDataConsent.isGranted(userId: appState.currentUserId) {
+            showingAIConsent = true
+            return
+        }
+        startImport(useAI: aiAllowed)
+    }
+
+    private func startImport(useAI: Bool) {
+        guard hasInput, !isStructuring, !atCapacity else { return }
+
         // A picked spreadsheet wins over pasted text.
         let input: GuestImportInput
         if let file = pickedFile {
@@ -442,7 +477,7 @@ struct ImportGuestsView: View {
         withAnimation(.easeInOut(duration: 0.3)) { isStructuring = true }
         Task {
             let started = Date()
-            let outcome = await structuredGuests(for: input)
+            let outcome = await structuredGuests(for: input, useAI: useAI)
             // Hold the animation briefly so it never just flashes on fast results.
             let elapsed = Date().timeIntervalSince(started)
             if elapsed < 0.9 {
@@ -472,14 +507,18 @@ struct ImportGuestsView: View {
     /// to the on-device parser on any failure; Excel is binary so it has no
     /// offline fallback — a failure there surfaces a friendly message.
     /// Un-entitled accounts skip the AI call entirely and use the parser.
-    private func structuredGuests(for input: GuestImportInput) async -> StructuringOutcome {
-        guard aiAllowed else {
+    private func structuredGuests(for input: GuestImportInput, useAI: Bool) async -> StructuringOutcome {
+        guard aiAllowed, useAI else {
             switch input {
             case .text(let text):
                 return .success(GuestImportParser.parse(text))
             case .file:
-                // Unreachable: the file picker rejects spreadsheets when gated.
-                return .failure("Excel import requires a Standard or Premium Event Pass, or the Pro plan.")
+                // Reached only without AI: the picker rejects spreadsheets
+                // when the plan gates AI, and a spreadsheet can't be read on
+                // the device.
+                return .failure(aiAllowed
+                    ? "Reading a spreadsheet needs AI import. Allow it, or paste the names as text instead."
+                    : "Excel import requires a Standard or Premium Event Pass, or the Pro plan.")
             }
         }
         do {

@@ -317,6 +317,8 @@ struct ExportFloorPlanSheet: View {
             }.value
             let url = try FloorPlanExportFile.write(data, eventName: event.name)
             exported = ExportedDocument(url: url)
+            Analytics.capture(.floorPlanExported,
+                              ["event_id": event.id, "include_guest_list": includeGuestList])
         } catch {
             // The file write is local, so a network-flavoured line would be
             // wrong; `FriendlyError` still owns the wording for anything it

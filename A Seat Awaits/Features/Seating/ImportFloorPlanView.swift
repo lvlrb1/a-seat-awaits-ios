@@ -44,6 +44,8 @@ struct ImportFloorPlanView: View {
     @State private var result: AiFloorplanImportResponse?
     @State private var applying = false
     @State private var showingPaywall = false
+    /// The AI data-sharing permission sheet (guideline 5.1.2(i)).
+    @State private var showingAIConsent = false
 
     // Rotating status + eased progress while the vision consensus runs.
     @State private var analyzingPhraseIndex = 0
@@ -134,6 +136,20 @@ struct ImportFloorPlanView: View {
                 }
             }
             .task { await store.loadEntitlement() }
+            .sheet(isPresented: $showingAIConsent) {
+                AIConsentSheet(
+                    kind: .floorPlan,
+                    onAllow: {
+                        AIDataConsent.set(true, userId: appState.currentUserId)
+                        Analytics.capture(.aiConsentAnswered, ["kind": "floor_plan", "granted": true])
+                        showingAIConsent = false
+                        analyze()
+                    },
+                    onDecline: {
+                        Analytics.capture(.aiConsentAnswered, ["kind": "floor_plan", "granted": false])
+                        showingAIConsent = false
+                    })
+            }
         }
     }
 
@@ -638,6 +654,11 @@ struct ImportFloorPlanView: View {
 
     private func analyze() {
         guard let picked, step != .analyzing else { return }
+        // Nothing leaves the device for AI until the planner has said yes.
+        guard AIDataConsent.isGranted(userId: appState.currentUserId) else {
+            showingAIConsent = true
+            return
+        }
         errorMessage = nil
         withAnimation { step = .analyzing }
         analyzingPhraseIndex = 0
@@ -665,6 +686,11 @@ struct ImportFloorPlanView: View {
                                                                   filename: picked.name,
                                                                   contentType: picked.contentType)
                 result = response
+                Analytics.capture(.floorplanAiAnalyzed,
+                                  ["event_id": store.event.id,
+                                   "tables_detected": response.plan.tables.count,
+                                   "fixtures_detected": response.plan.shapes.count,
+                                   "confidence": response.confidence])
                 withAnimation { step = .review }
             } catch {
                 withAnimation { step = .upload }
@@ -679,6 +705,10 @@ struct ImportFloorPlanView: View {
         Task {
             do {
                 try await store.applyImportedFloorPlan(result.plan)
+                Analytics.capture(.floorplanAiApplied,
+                                  ["event_id": store.event.id, "mode": "detected",
+                                   "tables": result.plan.tables.count,
+                                   "shapes": result.plan.shapes.count])
                 applying = false
                 dismiss()
             } catch {

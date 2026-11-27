@@ -33,10 +33,88 @@ final class AppState {
         didSet {
             // Every path into the signed-in state (fresh sign-in, restored
             // session, recovery/confirmation deep links, profile edits) flows
-            // through here, so analytics identity stays in sync in one place.
+            // through here, so the account's analytics choice and identity
+            // stay in sync in one place.
             if case .signedIn(let user) = phase {
-                Analytics.identify(user)
+                if case .signedIn(let previous) = oldValue, previous.id == user.id {
+                    // Same account (a profile edit): keep the choice, refresh
+                    // the identified name/email.
+                    Analytics.identify(user)
+                } else {
+                    applyCachedAnalyticsConsent(for: user)
+                    Task { await loadAnalyticsConsent() }
+                }
+            } else if case .signedIn = oldValue {
+                analyticsConsent = nil
+                analyticsConsentLoaded = false
             }
+        }
+    }
+
+    // MARK: - Analytics consent
+
+    /// The signed-in account's product-analytics choice, shared with the
+    /// website (`users.analytics_consent`). Nil = not asked yet. Analytics are
+    /// only on while this is true.
+    private(set) var analyticsConsent: Bool?
+    /// True once the server's answer (not just the local cache) is known, so
+    /// the dashboard never asks someone who already answered on the web.
+    private(set) var analyticsConsentLoaded = false
+
+    private func applyCachedAnalyticsConsent(for user: AuthUser) {
+        let cached = AnalyticsConsentCache.read(userId: user.id)
+        analyticsConsent = cached
+        analyticsConsentLoaded = false
+        Analytics.setConsent(cached == true)
+        Analytics.identify(user)
+    }
+
+    /// Reads the account's choice from the server and applies it. A failure
+    /// leaves the cached answer in force and the "loaded" flag false, so no
+    /// prompt is shown on a guess.
+    func loadAnalyticsConsent() async {
+        guard let supabase, let user = currentUser else { return }
+        do {
+            let rows = try await supabase.select(
+                "users",
+                query: [URLQueryItem(name: "select", value: "analytics_consent"),
+                        URLQueryItem(name: "id", value: "eq.\(user.id)")],
+                as: [AnalyticsConsentRow].self)
+            guard currentUserId == user.id else { return }
+            let value = rows.first?.analyticsConsent
+            analyticsConsent = value
+            analyticsConsentLoaded = true
+            AnalyticsConsentCache.write(value, userId: user.id)
+            Analytics.setConsent(value == true)
+            Analytics.identify(user)
+        } catch {
+            // Keep the cached choice; try again next launch.
+        }
+    }
+
+    /// Records the planner's choice locally at once and on their account, so
+    /// the website honors it too. Returns false when the server write failed
+    /// (the local choice still applies on this device).
+    @discardableResult
+    func setAnalyticsConsent(_ granted: Bool) async -> Bool {
+        guard let supabase, let user = currentUser else { return false }
+        analyticsConsent = granted
+        analyticsConsentLoaded = true
+        AnalyticsConsentCache.write(granted, userId: user.id)
+        Analytics.setConsent(granted)
+        Analytics.identify(user)
+        Analytics.capture(.analyticsConsentAnswered, ["granted": granted])
+        do {
+            let update = AnalyticsConsentUpdate(
+                analyticsConsent: granted,
+                analyticsConsentAt: ISO8601DateFormatter().string(from: Date()))
+            _ = try await supabase.update(
+                "users", values: update,
+                query: [URLQueryItem(name: "id", value: "eq.\(user.id)")],
+                returning: [AnalyticsConsentRow].self)
+            return true
+        } catch {
+            return false
         }
     }
 
@@ -273,6 +351,7 @@ final class AppState {
     /// state. The Supabase client clears the Keychain as part of `signOut`.
     func signOutEverywhere() async {
         await supabase?.signOut(scope: .global)
+        Analytics.reset()
         pendingInviteToken = nil
         phase = .signedOut
     }

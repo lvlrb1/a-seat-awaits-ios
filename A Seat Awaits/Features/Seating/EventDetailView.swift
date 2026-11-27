@@ -370,6 +370,7 @@ struct EventDetailView: View {
         do {
             let url = try await GuestListExporter(supabase: supabase).run(event: event, now: Date())
             exportedGuestList = ExportedDocument(url: url)
+            Analytics.capture(.guestListExported, ["event_id": event.id])
         } catch {
             store.errorMessage = FriendlyError.message(for: error)
         }
