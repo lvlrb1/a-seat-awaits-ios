@@ -4,7 +4,7 @@ The steps only you can do, in order. Nothing has been submitted, released or mer
 
 ## Before you build
 
-1. **Review the branch** `claude/ios-app-modernization-a9a38f` (17 commits on top of build 8). It has not been pushed or merged.
+1. **Review the branch** `claude/ios-app-modernization-a9a38f` (build 9, on top of build 8) locally. It has not been pushed or merged. **Do not push it yet:** this repository is public on GitHub, and the branch describes a billing hole that is still open in production (step 3). Close the hole first, then push.
 2. **Run the demo account seed on production.** Paste [demo-account/seed-demo-event.sql](demo-account/seed-demo-event.sql) into the Supabase SQL editor for the production project. Without it the reviewer sees an empty account.
 3. **Decide on the billing-column guard.** [supabase/migrations/20261127000000_protect_user_billing_columns.sql](../../supabase/migrations/20261127000000_protect_user_billing_columns.sql) is on staging only. Run a website checkout on staging, then apply it to production. This is independent of the app release.
 4. **Confirm the privacy policy names the AI providers** (OpenAI and Anthropic through Vercel AI Gateway) and says analytics are optional.

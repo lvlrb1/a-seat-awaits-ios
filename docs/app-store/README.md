@@ -2,6 +2,8 @@
 
 Everything from the modernization pass on branch `claude/ios-app-modernization-a9a38f`. Nothing here has been submitted, released, pushed or merged.
 
+**Do not push this branch until the billing-column guard is on production.** The repository is public on GitHub, and these documents and the migration describe a hole that is still open there.
+
 | Document | What it is |
 |---|---|
 | [01-gap-analysis.md](01-gap-analysis.md) | Website vs. iOS, what was broken, what is still missing |

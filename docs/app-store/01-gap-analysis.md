@@ -55,6 +55,7 @@ The brief describes an iOS app that was never submitted and has not been touched
 9. **PostHog was unpinned** (`from 3.0.0`, no lockfile committed), so any archive could pull a different SDK. Fixed.
 10. **A white flash at launch** before the plum splash. Fixed.
 11. **The README** still describes Sign in with Apple and web-only billing, both long gone. Updated.
+12. **The QR share sheet offers "Save Image"** but the app had no Photos purpose string, so choosing it would have terminated the app. Fixed.
 
 ## Problems found outside the iOS app
 
