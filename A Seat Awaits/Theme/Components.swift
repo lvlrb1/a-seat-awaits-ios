@@ -317,6 +317,12 @@ struct BrandSegmentedControl: View {
     let titles: [String]
     @Binding var selection: Int
     @Environment(\.colorScheme) private var scheme
+    /// The control's height. A `GeometryReader` accepts any height it is
+    /// offered, so with only a minimum the control grew to share the screen
+    /// with the content below it wherever the parent had room to spare (the
+    /// iPhone Duo's inner display, iPad). A fixed height that follows Dynamic
+    /// Type keeps it a control, not a pane.
+    @ScaledMetric(relativeTo: .body) private var height: CGFloat = 38
 
     var body: some View {
         GeometryReader { geo in
@@ -335,7 +341,6 @@ struct BrandSegmentedControl: View {
                             .scaledFont(size: 14, weight: selection == idx ? .bold : .semibold)
                             .foregroundStyle(selection == idx ? Brand.textPrimary : Brand.textSecondary)
                             .frame(width: segW)
-                            .frame(minHeight: 38)
                             .frame(maxHeight: .infinity)
                             .contentShape(Rectangle())
                             .onTapGesture { selection = idx }
@@ -347,7 +352,7 @@ struct BrandSegmentedControl: View {
                 }
             }
         }
-        .frame(minHeight: 38)
+        .frame(height: max(38, height))
         .background(Brand.control, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
         .accessibilityElement(children: .contain)
     }
