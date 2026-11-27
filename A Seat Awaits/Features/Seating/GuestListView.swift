@@ -14,6 +14,9 @@ struct GuestListView: View {
     /// Hands a guest to the floor plan's assign mode ("Seat on Floor Plan").
     /// Nil hides those affordances (e.g. a host without a floor plan).
     var onSeatOnFloorPlan: ((Guest) -> Void)? = nil
+    /// True when the floor plan is on screen beside the list, so a guest row
+    /// can be dragged straight onto a table.
+    var dragToSeat = false
 
     @State private var search = ""
     @State private var filter: GuestFilter = .all
@@ -34,8 +37,10 @@ struct GuestListView: View {
         case households
     }
 
-    init(store: SeatingStore, onSeatOnFloorPlan: ((Guest) -> Void)? = nil) {
+    init(store: SeatingStore, dragToSeat: Bool = false,
+         onSeatOnFloorPlan: ((Guest) -> Void)? = nil) {
         self.store = store
+        self.dragToSeat = dragToSeat
         self.onSeatOnFloorPlan = onSeatOnFloorPlan
     }
 
@@ -87,6 +92,7 @@ struct GuestListView: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .guestDrag(guest, enabled: dragToSeat && store.canEdit)
                             .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
                             .listRowSeparator(.hidden)
                             .listRowBackground(Brand.card)
@@ -268,7 +274,7 @@ struct GuestListView: View {
         .padding(.horizontal, 16)
         .padding(.top, 12)
         .padding(.bottom, 12)
-        .background(Brand.card)
+        .background(Brand.card, ignoresSafeAreaEdges: [])
         .overlay(Brand.hairline.frame(height: 1), alignment: .bottom)
     }
 
@@ -346,9 +352,8 @@ struct GuestListView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 13)
-        .background(
-            Brand.card.overlay(Brand.separator.frame(height: 1), alignment: .top)
-        )
+        .background(Brand.card, ignoresSafeAreaEdges: [])
+        .overlay(Brand.separator.frame(height: 1), alignment: .top)
     }
 
     private var fraction: Double {

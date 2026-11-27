@@ -300,4 +300,34 @@ enum SeatingLogic {
         guard let capacity = table.capacity, capacity > 0 else { return nil }
         return max(0, capacity - occupancy(of: table.id, guests: guests))
     }
+
+    // MARK: - Drag and drop seating
+
+    /// What dropping a dragged guest on a table should do.
+    enum GuestDropOutcome: Equatable, Sendable {
+        /// Seat (or move) this guest at the table.
+        case seat(Guest)
+        /// The guest already sits here; nothing to do.
+        case alreadySeatedHere
+        /// The table has no open seat.
+        case tableFull
+        /// The payload isn't a guest of this event (stale, or another event).
+        case notThisEvent
+    }
+
+    /// Resolves a drop of `guestId` (dragged from `eventId`'s list) on `table`.
+    /// A table without a capacity never fills. Moving a guest between tables
+    /// frees their old seat, but that seat is at another table, so it never
+    /// makes room here.
+    static func guestDropOutcome(guestId: String, eventId: String,
+                                 onto table: SeatingTable,
+                                 guests: [Guest]) -> GuestDropOutcome {
+        guard eventId == table.eventId,
+              let guest = guests.first(where: { $0.id == guestId && $0.eventId == eventId }) else {
+            return .notThisEvent
+        }
+        if guest.tableId == table.id { return .alreadySeatedHere }
+        if let open = remainingSeats(table, guests: guests), open <= 0 { return .tableFull }
+        return .seat(guest)
+    }
 }

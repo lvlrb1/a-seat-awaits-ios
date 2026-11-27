@@ -3,8 +3,15 @@
 //  A Seat Awaits
 //
 //  The seating workspace for one event: a custom sub-header (event switcher +
-//  collaborators), a segmented control switching between the Guests list, the
-//  Tables floor plan, and a More options tab. Section 03 of the design spec.
+//  collaborators) over the Guests list, the Tables floor plan, and the More
+//  options. Section 03 of the design spec.
+//
+//  How the panes are arranged is decided by `WorkspaceLayout` from the size
+//  class, the size and the fold: tabs on a compact display, the guest list
+//  beside the floor plan where there is room (the iPhone Duo's inner display,
+//  iPad), stacked when the inner display is held upright or folded like a
+//  laptop. Both panes stay alive in every arrangement and only their frames
+//  move, so nothing in progress is lost when the phone folds or unfolds.
 //
 
 import SwiftUI
@@ -12,8 +19,14 @@ import SwiftUI
 struct EventDetailView: View {
     let event: Event
     @Environment(AppState.self) private var appState
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var store: SeatingStore
     @State private var selection = 0
+    /// The arrangement `WorkspaceLayout` last chose, mirrored here so the
+    /// header and toolbar (outside the geometry reader) can follow it.
+    @State private var arrangement: WorkspaceArrangement = .tabs
+    /// The More options as a sheet, for arrangements with no More tab.
+    @State private var showingMore = false
     @State private var showingAddGuest = false
     @State private var showingAddTable = false
     @State private var showingExport = false
@@ -50,29 +63,53 @@ struct EventDetailView: View {
                 OfflineBanner()
             }
 
-            Group {
-                switch selection {
-                case 0:
-                    GuestListView(store: store) { guest in
+            GeometryReader { geo in
+                let layout = WorkspaceLayout.compute(size: geo.size,
+                                                     isRegularWidth: horizontalSizeClass == .regular,
+                                                     division: Self.activeFold(in: geo))
+                ZStack(alignment: .topLeading) {
+                    // Both panes are always in the hierarchy; the layout only
+                    // moves and shows or hides them. Swapping them in and out
+                    // would reset their state on every fold and tab switch.
+                    GuestListView(store: store,
+                                  dragToSeat: layout.showsBothPanes) { guest in
                         seatingGuest = guest
                         withAnimation(.snappy(duration: 0.2)) { selection = 1 }
                     }
-                case 1:
+                    .workspacePane(layout.guests,
+                                   visible: layout.showsBothPanes || selection == 0)
+
                     FloorPlanView(store: store,
                                   assigning: seatingGuest,
                                   onFinishAssigning: { seatingGuest = nil })
-                default:
-                    moreTab
+                    .workspacePane(layout.floorPlan,
+                                   visible: layout.showsBothPanes || selection == 1)
+
+                    if !layout.showsBothPanes && selection == 2 {
+                        moreTab
+                    }
+
+                    if let divider = layout.divider {
+                        Brand.hairline
+                            .frame(width: divider.width, height: divider.height)
+                            .offset(x: divider.minX, y: divider.minY)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .onChange(of: layout.arrangement, initial: true) { old, new in
+                    arrangement = new
+                    if old != new {
+                        Analytics.capture(.workspaceLayoutChanged, ["arrangement": new.rawValue])
+                    }
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(Brand.canvas)
         .undoSnackbar(store.undo)
         // Leaving the Tables tab mid-assign cancels the assign, so a stale
         // "SEATING" banner never greets the planner on their way back.
         .onChange(of: selection) { _, newValue in
-            if newValue != 1 { seatingGuest = nil }
+            if newValue != 1 && arrangement == .tabs { seatingGuest = nil }
         }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
@@ -80,7 +117,9 @@ struct EventDetailView: View {
             // Floor-plan actions on the Tables tab once there's a plan. Editors
             // get a menu (export + save as template); viewers keep the one-tap
             // export button — a single-item menu would just add a tap.
-            if selection == 1 && hasFloorPlan {
+            // Every item is a Label (symbol + title): where the system
+            // stands the bar on its side (iPhone Duo) it needs both.
+            if (arrangement != .tabs || selection == 1) && hasFloorPlan {
                 ToolbarItem(placement: .topBarTrailing) {
                     if store.canEdit {
                         Menu {
@@ -91,12 +130,12 @@ struct EventDetailView: View {
                                 Label("Save as Template…", systemImage: "square.and.arrow.down")
                             }
                         } label: {
-                            Image(systemName: "square.and.arrow.up")
+                            Label("Export", systemImage: "square.and.arrow.up")
                         }
                         .accessibilityLabel("Export or save floor plan")
                     } else {
                         Button { showingExport = true } label: {
-                            Image(systemName: "square.and.arrow.up")
+                            Label("Export", systemImage: "square.and.arrow.up")
                         }
                         .accessibilityLabel("Export floor plan as PDF")
                     }
@@ -108,11 +147,34 @@ struct EventDetailView: View {
                         Button { showingAddGuest = true } label: { Label("Add Guest", systemImage: "person.badge.plus") }
                         Button { showingAddTable = true } label: { Label("Add Table", systemImage: "plus.square.on.square") }
                     } label: {
-                        Image(systemName: "plus")
+                        Label("Add", systemImage: "plus")
                     }
                     .accessibilityLabel("Add guest or table")
                 }
             }
+            // With both panes on screen there is no More tab; its options
+            // (event details, sharing, exports, collaborators) open as a sheet.
+            if arrangement != .tabs {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { showingMore = true } label: {
+                        Label("More", systemImage: "ellipsis.circle")
+                    }
+                    .accessibilityLabel("Event options")
+                }
+            }
+        }
+        .sheet(isPresented: $showingMore) {
+            NavigationStack {
+                moreTab
+                    .navigationTitle(event.name)
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { showingMore = false }
+                        }
+                    }
+            }
+            .presentationSizing(.form)
         }
         .sheet(isPresented: $showingAddGuest) { AddGuestView(store: store) }
         .sheet(isPresented: $showingAddTable) { AddTableView(store: store) }
@@ -179,6 +241,19 @@ struct EventDetailView: View {
         }
     }
 
+    // MARK: - Fold
+
+    /// The fold, when the device is partly folded and the crease crosses the
+    /// workspace. The system reports it as an active division region in the
+    /// geometry's own coordinate space; flat, closed and fold-less devices
+    /// report none.
+    private static func activeFold(in geo: GeometryProxy) -> CGRect? {
+        if #available(iOS 27.1, *) {
+            return geo.reservedRegions(kind: .division).first(where: { $0.isActive })?.frame
+        }
+        return nil
+    }
+
     // MARK: - Custom workspace sub-header
 
     private var workspaceHeader: some View {
@@ -196,12 +271,17 @@ struct EventDetailView: View {
             }
             .frame(height: 40)
 
-            BrandSegmentedControl(titles: ["Guests", "Tables", "More"], selection: $selection)
+            if arrangement == .tabs {
+                BrandSegmentedControl(titles: ["Guests", "Tables", "More"], selection: $selection)
+            }
         }
         .padding(.horizontal, 16)
         .padding(.top, 6)
         .padding(.bottom, 12)
-        .background(Brand.card)
+        // Up under the navigation bar, but not sideways: where the system
+        // stands its bars on a side edge (iPhone Duo) that strip stays one
+        // calm canvas color instead of picking up a band from each row.
+        .background(Brand.card, ignoresSafeAreaEdges: .top)
         .overlay(Brand.hairline.frame(height: 1), alignment: .bottom)
     }
 
@@ -429,5 +509,21 @@ struct EventDetailView: View {
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .brandCard()
+    }
+}
+
+// MARK: - Pane placement
+
+private extension View {
+    /// Places a workspace pane at `frame` and shows or hides it without
+    /// removing it from the hierarchy, so its state outlives tab switches and
+    /// folds. A hidden pane takes no touches and is invisible to VoiceOver.
+    func workspacePane(_ frame: CGRect, visible: Bool) -> some View {
+        self
+            .frame(width: max(0, frame.width), height: max(0, frame.height))
+            .offset(x: frame.minX, y: frame.minY)
+            .opacity(visible ? 1 : 0)
+            .allowsHitTesting(visible)
+            .accessibilityHidden(!visible)
     }
 }

@@ -64,6 +64,8 @@ struct FloorPlanView: View {
     @State private var confirmingDelete = false
     /// Filters the list mode by table name.
     @State private var tableSearch = ""
+    /// The table a dragged guest is hovering over (drag from the guest list).
+    @State private var dropTargetTableID: String?
 
     /// Feedback pinned above the tab bar while assigning: green confirmation
     /// when a guest lands, amber warning when the tapped table has no room.
@@ -286,7 +288,13 @@ struct FloorPlanView: View {
     @ViewBuilder
     private var contentArea: some View {
         if !hasCanvasContent {
-            emptyState
+            if store.isLoading {
+                // The workspace shows the spinner; don't flash "No tables
+                // yet" underneath it.
+                Color.clear
+            } else {
+                emptyState
+            }
         } else if effectiveMode == .list {
             tableList
         } else {
@@ -310,7 +318,7 @@ struct FloorPlanView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 9)
-        .background(Brand.card)
+        .background(Brand.card, ignoresSafeAreaEdges: [])
         .overlay(Brand.hairline.frame(height: 1), alignment: .bottom)
     }
 
@@ -482,9 +490,21 @@ struct FloorPlanView: View {
                         })
                         .floorPlanSelected(selectedItemID == table.id,
                                            dragging: activeDrag?.id == table.id)
+                        .guestDropTarget(dropTargetTableID == table.id)
                         .position(tableCenter(table, origin: origin))
                         .id(table.id)
                         .onTapGesture { handleTableTap(table) }
+                        // A guest dragged from the list (shown beside the plan
+                        // on wide displays) seats here on drop.
+                        .dropDestination(for: GuestDragItem.self) { items, _ in
+                            handleGuestDrop(items, on: table)
+                        } isTargeted: { targeted in
+                            if targeted {
+                                dropTargetTableID = table.id
+                            } else if dropTargetTableID == table.id {
+                                dropTargetTableID = nil
+                            }
+                        }
                         // High priority so a touch that starts on the item claims
                         // the pan outright — otherwise the ScrollView can begin
                         // scrolling in the pre-activation window and keep tracking
@@ -1185,7 +1205,7 @@ struct FloorPlanView: View {
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 } else {
                     HStack(alignment: .bottom) {
-                        if effectiveMode == .canvas { zoomControl }
+                        if effectiveMode == .canvas, hasCanvasContent { zoomControl }
                         Spacer()
                         if canEdit { addMenu }
                     }
@@ -1207,6 +1227,51 @@ struct FloorPlanView: View {
             .padding(.horizontal, 18)
             .padding(.bottom, 24)
             .transition(.move(edge: .bottom).combined(with: .opacity))
+        } else if let toast {
+            // A refused drag-and-drop (full table): pinned to the top so it
+            // clears the zoom and add controls along the bottom.
+            VStack {
+                conflictToast(toast)
+                Spacer()
+            }
+            .padding(.horizontal, 18)
+            .padding(.top, showsModeBar ? 62 : 14)
+            .transition(.move(edge: .top).combined(with: .opacity))
+        }
+    }
+
+    // MARK: - Drag and drop seating
+
+    /// Seats a guest dropped on `table`. Returns whether the drop was accepted
+    /// (a refusal animates the dragged chip back to the list).
+    private func handleGuestDrop(_ items: [GuestDragItem], on table: SeatingTable) -> Bool {
+        dropTargetTableID = nil
+        guard canEdit, let item = items.first else { return false }
+        switch SeatingLogic.guestDropOutcome(guestId: item.guestId, eventId: item.eventId,
+                                             onto: table, guests: store.guests) {
+        case .seat(let guest):
+            Task {
+                await store.assignWithUndo(guest, toTable: table.id)
+                if store.errorMessage == nil {
+                    assignTick &+= 1
+                    Analytics.capture(.guestSeatedByDrag, ["event_id": store.event.id])
+                }
+            }
+            return true
+        case .alreadySeatedHere:
+            return true
+        case .tableFull:
+            errorTick &+= 1
+            let warning = AssignToast(text: "\(table.name) is full. Drop on a table with open seats.",
+                                      isSuccess: false)
+            withAnimation { toast = warning }
+            Task {
+                try? await Task.sleep(for: .seconds(2.4))
+                if toast == warning { withAnimation { toast = nil } }
+            }
+            return false
+        case .notThisEvent:
+            return false
         }
     }
 
@@ -1983,6 +2048,15 @@ private extension View {
     /// The "selected / moving" look for a floor-plan item: a gentle lift with a
     /// soft shadow, floated above its neighbors. Grows a touch more while actively
     /// dragging so the held item reads as picked up.
+    /// The "drop a guest here" look for a table under a dragged guest: a green
+    /// glow and a slight lift.
+    func guestDropTarget(_ targeted: Bool) -> some View {
+        scaleEffect(targeted ? 1.08 : 1, anchor: .center)
+            .shadow(color: Brand.success.opacity(targeted ? 0.9 : 0), radius: targeted ? 14 : 0)
+            .zIndex(targeted ? 2 : 0)
+            .animation(.snappy(duration: 0.15), value: targeted)
+    }
+
     func floorPlanSelected(_ selected: Bool, dragging: Bool) -> some View {
         let active = selected || dragging
         return scaleEffect(dragging ? 1.06 : (selected ? 1.03 : 1), anchor: .center)
