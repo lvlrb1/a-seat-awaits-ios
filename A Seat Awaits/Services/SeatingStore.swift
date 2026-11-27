@@ -914,8 +914,8 @@ final class SeatingStore {
         let previous = (x: tables[index].positionX, y: tables[index].positionY)
         tables[index].positionX = x
         tables[index].positionY = y
-        Task {
-            await persist(table: "tables", id: table.id, x: x, y: y) { [weak self] in
+        Task { [weak self] in
+            await self?.persist(table: "tables", id: table.id, x: x, y: y) { [weak self] in
                 guard let self,
                       let current = self.tables.firstIndex(where: { $0.id == table.id }),
                       self.tables[current].positionX == x, self.tables[current].positionY == y
@@ -1039,8 +1039,8 @@ final class SeatingStore {
         let previous = (x: rooms[index].positionX, y: rooms[index].positionY)
         rooms[index].positionX = x
         rooms[index].positionY = y
-        Task {
-            await persist(table: "floorplan_rooms", id: room.id, x: x, y: y) { [weak self] in
+        Task { [weak self] in
+            await self?.persist(table: "floorplan_rooms", id: room.id, x: x, y: y) { [weak self] in
                 guard let self,
                       let current = self.rooms.firstIndex(where: { $0.id == room.id }),
                       self.rooms[current].positionX == x, self.rooms[current].positionY == y
@@ -1206,8 +1206,8 @@ final class SeatingStore {
         let previous = (x: shapes[index].positionX, y: shapes[index].positionY)
         shapes[index].positionX = x
         shapes[index].positionY = y
-        Task {
-            await persist(table: "shapes", id: shape.id, x: x, y: y) { [weak self] in
+        Task { [weak self] in
+            await self?.persist(table: "shapes", id: shape.id, x: x, y: y) { [weak self] in
                 guard let self,
                       let current = self.shapes.firstIndex(where: { $0.id == shape.id }),
                       self.shapes[current].positionX == x, self.shapes[current].positionY == y
