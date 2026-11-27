@@ -29,6 +29,7 @@ struct QRCodeView: View {
                     qrSection
                     if let url = store.shareURL { linkLabel(url) }
                     actions
+                    tablematesToggle
                     privacyNote
                 }
                 .padding(20)
@@ -173,6 +174,30 @@ struct QRCodeView: View {
             }
         }
         .animation(.easeInOut(duration: 0.2), value: store.copyFeedback)
+    }
+
+    /// The host's opt-in for showing tablemates on the guest page. Owner only,
+    /// and hidden until the event's current setting has loaded.
+    @ViewBuilder
+    private var tablematesToggle: some View {
+        if store.isOwner, let enabled = store.showTablemates, store.phase == .ready {
+            Toggle(isOn: Binding(get: { enabled },
+                                 set: { value in Task { await store.setShowTablemates(value) } })) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Show guests who they are sitting with")
+                        .scaledFont(size: 15, weight: .semibold)
+                        .foregroundStyle(Brand.textPrimary)
+                    Text("After finding their table, a guest also sees the names of the others at it. Off by default.")
+                        .scaledFont(size: 12)
+                        .foregroundStyle(Brand.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .tint(Brand.primaryFill)
+            .disabled(store.isSavingTablemates)
+            .padding(14)
+            .brandCard()
+        }
     }
 
     private var privacyNote: some View {

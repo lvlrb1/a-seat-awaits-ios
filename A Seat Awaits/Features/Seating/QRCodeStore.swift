@@ -48,6 +48,12 @@ final class QRCodeStore {
     private(set) var qrImage: UIImage?
     #endif
 
+    /// Whether the guest page lists who else is at the guest's table. A host
+    /// opt-in, off by default (the website's "sitting with" switch). Nil until
+    /// the event's current value has been read.
+    private(set) var showTablemates: Bool?
+    private(set) var isSavingTablemates = false
+
     /// Transient, accessibility-announced confirmation (e.g. "Link copied.").
     var copyFeedback: String?
     /// Drives the share sheet once a temp PNG is ready.
@@ -78,6 +84,50 @@ final class QRCodeStore {
         guard !hasPrepared else { return }
         hasPrepared = true
         await ensureTokenThenRender()
+        await loadShowTablemates()
+    }
+
+    // MARK: - Tablemates opt-in
+
+    private nonisolated struct TablematesRow: Codable, Sendable {
+        let show_tablemates: Bool?
+    }
+
+    /// Reads the live value: the event handed to this screen may have been
+    /// loaded before the host (or the website) last changed the switch.
+    private func loadShowTablemates() async {
+        guard isOwner else { return }
+        let rows = try? await supabase.select(
+            "events",
+            query: [URLQueryItem(name: "select", value: "show_tablemates"),
+                    URLQueryItem(name: "id", value: "eq.\(eventID)")],
+            as: [TablematesRow].self)
+        if let row = rows?.first { showTablemates = row.show_tablemates ?? false }
+    }
+
+    /// Turns the "sitting with" list on the guest page on or off. Owner only
+    /// (the database enforces it too). Reverts the switch if the save fails.
+    func setShowTablemates(_ enabled: Bool) async {
+        guard isOwner, let ownerFilter = currentUserID, !isSavingTablemates else { return }
+        let previous = showTablemates
+        showTablemates = enabled
+        isSavingTablemates = true
+        defer { isSavingTablemates = false }
+        do {
+            let rows = try await supabase.update(
+                "events",
+                values: TablematesRow(show_tablemates: enabled),
+                query: [URLQueryItem(name: "id", value: "eq.\(eventID)"),
+                        URLQueryItem(name: "owner_id", value: "eq.\(ownerFilter)")],
+                returning: [TablematesRow].self)
+            guard rows.first != nil else { throw SupabaseError.http(status: 403, message: "Not saved.") }
+            Analytics.capture(.qrTablematesToggled, ["event_id": eventID, "enabled": enabled])
+            announce(enabled ? "Guests will see who they are sitting with."
+                             : "Guests will see only their own table.")
+        } catch {
+            showTablemates = previous
+            announce("Couldn't save that. Please try again.")
+        }
     }
 
     /// Retry after a failure. Re-resolves the token only if one still doesn't
