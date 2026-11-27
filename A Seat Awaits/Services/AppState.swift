@@ -275,6 +275,14 @@ final class AppState {
         } else {
             phase = .signedOut
         }
+        #if DEBUG
+        // Development builds can be launched signed in from the command line
+        // (see DebugLaunch). Never compiled into Release.
+        if phase == .signedOut, let login = DebugLaunch.credentials,
+           let user = try? await supabase.signIn(email: login.email, password: login.password) {
+            phase = .signedIn(user)
+        }
+        #endif
         subscriptionStore?.start()
     }
 

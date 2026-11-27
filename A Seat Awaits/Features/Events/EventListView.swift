@@ -25,6 +25,9 @@ struct EventListView: View {
     /// The event opened from the two-column grid (programmatic navigation: a
     /// list row can't hold two independent navigation links).
     @State private var openedEvent: Event?
+    #if DEBUG
+    @State private var didApplyDebugRoute = false
+    #endif
 
     @State private var store: EventStore
     @State private var showingCreate = false
@@ -207,6 +210,16 @@ struct EventListView: View {
                 if store.events.isEmpty {
                     await store.loadDashboard(myEmail: appState.currentUser?.email)
                 }
+                #if DEBUG
+                // Command-line launches can open a named event (DebugLaunch).
+                // Consumed only once the event is actually found: this task can
+                // be cancelled and restarted while the first load is in flight.
+                if openedEvent == nil, !didApplyDebugRoute, let name = DebugLaunch.route.eventName,
+                   let match = store.events.first(where: { $0.name == name }) {
+                    didApplyDebugRoute = true
+                    openedEvent = match
+                }
+                #endif
                 await retrySampleEventIfNeeded()
                 _ = await gateLoad
             }

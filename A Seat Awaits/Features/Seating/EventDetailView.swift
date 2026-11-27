@@ -53,6 +53,11 @@ struct EventDetailView: View {
     init(event: Event, supabase: SupabaseClient) {
         self.event = event
         _store = State(initialValue: SeatingStore(event: event, supabase: supabase))
+        #if DEBUG
+        if DebugLaunch.route.eventName == event.name, let tab = DebugLaunch.route.workspaceTab {
+            _selection = State(initialValue: tab)
+        }
+        #endif
     }
 
     var body: some View {
@@ -271,6 +276,9 @@ struct EventDetailView: View {
                     .tracking(-0.2)
                     .foregroundStyle(Brand.textPrimary)
                     .lineLimit(1)
+                    // Long names at large text sizes shrink a little before
+                    // they truncate.
+                    .minimumScaleFactor(0.75)
                 Spacer(minLength: 0)
                 AvatarStack(names: collaboratorNames)
             }

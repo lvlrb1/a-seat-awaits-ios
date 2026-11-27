@@ -11,17 +11,31 @@ import SwiftUI
 struct MainTabView: View {
     let supabase: SupabaseClient
 
+    private enum Section: Hashable { case events, find, account }
+
+    @State private var selection: Section = {
+        #if DEBUG
+        switch DebugLaunch.route.tab {
+        case .events: return .events
+        case .find: return .find
+        case .account: return .account
+        }
+        #else
+        return .events
+        #endif
+    }()
+
     var body: some View {
-        TabView {
-            Tab("Events", systemImage: "calendar") {
+        TabView(selection: $selection) {
+            Tab("Events", systemImage: "calendar", value: Section.events) {
                 EventListView(supabase: supabase)
                     .tint(Brand.accent)
             }
-            Tab("Find Table", systemImage: "magnifyingglass") {
+            Tab("Find Table", systemImage: "magnifyingglass", value: Section.find) {
                 FindYourTableView(supabase: supabase)
                     .tint(Brand.accent)
             }
-            Tab("Account", systemImage: "person.crop.circle") {
+            Tab("Account", systemImage: "person.crop.circle", value: Section.account) {
                 AccountView()
                     .tint(Brand.accent)
             }

@@ -113,17 +113,22 @@ struct ManageAccountView: View {
                                 StatusBadge(status: policy.status)
                             }
                         }
+                        // Wraps rather than truncating: at large text sizes on
+                        // a small phone one line cut "25 guests per event" and
+                        // the pass count down to an ellipsis.
                         Text(planSubtitle)
                             .scaledFont(size: 13)
                             .foregroundStyle(Brand.textSecondary)
-                            .lineLimit(1)
+                            .lineLimit(3)
+                            .fixedSize(horizontal: false, vertical: true)
                         if let passLine = passSummaryLine {
-                            HStack(spacing: 4) {
+                            HStack(alignment: .firstTextBaseline, spacing: 4) {
                                 Image(systemName: "ticket")
                                     .scaledFont(size: 10, weight: .semibold)
                                 Text(passLine)
                                     .scaledFont(size: 12, weight: .semibold)
-                                    .lineLimit(1)
+                                    .lineLimit(2)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
                             .foregroundStyle(Brand.accent)
                         }
