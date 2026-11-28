@@ -38,7 +38,8 @@
 --
 -- STATUS: applied to STAGING (zpqjbnwtntnuixhtayve) on 2026-11-27 and verified
 -- there, including a replay of the checkout and subscription-sync writes.
--- NOT applied to production. Safe to re-run.
+-- Applied to PRODUCTION (ivjqqoaumqjmnzwckzfb) the same day with the owners'
+-- approval and verified there in a rolled-back transaction. Safe to re-run.
 
 create or replace function public.protect_user_billing_columns()
 returns trigger

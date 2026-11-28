@@ -63,7 +63,8 @@ These affect the website or the shared backend. None was changed in production.
 
 | Finding | Impact | Status |
 |---|---|---|
-| Any signed-in user can edit `legacy_free`, `is_owner`, `subscription_tier`, `subscription_status` and `stripe_customer_id` on their own `users` row through the public API | A user can grant themselves free event creation | Guard written as a migration, applied and verified on **staging only**. Needs your review before production |
+| Any signed-in user could edit `legacy_free`, `is_owner`, `subscription_tier` and `subscription_status` on their own `users` row through the public API | A user could grant themselves free event creation | **Fixed on production 2026-11-27**, with your approval: a trigger now refuses those changes from end-user sessions. Verified on staging and production |
+| `stripe_customer_id` on the same row is still user-writable, because the website's checkout, billing portal and pass purchase save it with the signed-in user's own session | Someone who knew another customer's Stripe id could open that customer's billing portal | **Open.** Needs a website change (use the service client for those nine writes), then one more line in the guard |
 | The App Review demo account (`ios-reviewer@aseatawaits.com`) has **no events** in production | A reviewer would have landed on an empty dashboard and a paywall | Fixed: seeded on production 2026-11-27 with your approval |
 | Deleting an account from iOS does not cancel a Stripe subscription (the screen warns the user instead) | A web subscriber could keep being billed after deleting their account in the app | Not changed. Recommend cancelling in the `account-delete` function |
 | The iOS verification email links to `/auth/confirm`, which only exists as a universal link | Opening that email on a computer shows a 404 | Not changed. Needs a small web page |

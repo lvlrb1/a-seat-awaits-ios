@@ -2,7 +2,7 @@
 
 Everything from the modernization pass on branch `claude/ios-app-modernization-a9a38f`. Nothing here has been submitted, released, pushed or merged.
 
-**Do not push this branch until the billing-column guard is on production.** The repository is public on GitHub, and these documents and the migration describe a hole that is still open there.
+**Think before pushing this branch.** The repository is public on GitHub. The main billing hole these documents describe is now closed on production, but they also describe a smaller one that is still open (`stripe_customer_id`, see the gap analysis). Push after the website fix, or remove that description first.
 
 | Document | What it is |
 |---|---|
@@ -24,5 +24,5 @@ Everything from the modernization pass on branch `claude/ios-app-modernization-a
 Three things need you before this can be submitted:
 
 1. **Sign in as the reviewer's demo account once.** It was seeded on production on 2026-11-27 and the data verified; the sign-in was not re-tested.
-2. **A signed-in user can edit their own billing flags** through the public API. The fix is a migration that is on staging only.
+2. **`stripe_customer_id` is still user-writable.** The plan and privilege columns are now guarded on production; this one needs a website change first.
 3. **Sandbox purchases were not re-tested.** Buy each product once on TestFlight.

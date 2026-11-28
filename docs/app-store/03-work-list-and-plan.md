@@ -19,7 +19,7 @@ User value is 1 to 5 and weighted highest. "Required" means required for App Rev
 | 11 | Website's analytics events on iOS | 2 (team value) | Brief | S | None | Yes |
 | 12 | Tablemates opt-in on the share screen | 3 | Parity | S | None | Yes |
 | 13 | Invite links through the server-enforced function | 2 | Correctness | S | Low | Yes |
-| 14 | Guard billing columns on `users` | 0 for users, high for the business | Security | S | Medium (touches a shared table) | Staging only |
+| 14 | Guard plan and privilege columns on `users` | 0 for users, high for the business | Security | S | Medium (touches a shared table) | Yes, on production. `stripe_customer_id` left for a website change |
 | 15 | Branded launch screen, large-text truncation fixes | 2 | Polish | S | None | Yes |
 | 16 | Edit event name, date and venue | 4 | Parity | S | None | **No** |
 | 17 | Live multi-user sync | 3 | Parity | L | Low | No |
@@ -105,7 +105,7 @@ The order gets the app submittable first, then correct on the Duo, then closer t
 
 ### Next, in this order
 1. Edit event name, date and venue (S).
-2. Run the demo seed on production and review the billing guard for production (S, yours).
+2. In the website, save `stripe_customer_id` with the service client, then add it to the guard (S, website).
 3. Raise the Dynamic Type cap (M).
 4. QR welcome sign (M).
 5. Live sync (L).

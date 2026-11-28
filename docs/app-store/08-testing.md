@@ -44,7 +44,7 @@ The tap on Undo after the drag test came after the snackbar had timed out, so **
 |---|---|
 | Sign in, dashboard, workspace, floor plan, guest list | Run against staging |
 | `create_event_invitation_enforced` | Same signature on staging and production; called on staging as an event owner in a rolled-back transaction |
-| Billing-column guard | Applied on staging; allowed columns pass, each protected column is refused, the service role passes (rolled-back transaction) |
+| Plan-column guard | Staging: allowed columns pass, each guarded column is refused, a user-session `stripe_customer_id` write passes, and a service-role subscription write still syncs the plan onto the user row. Production (after you approved it): the same user-row checks, using the demo account, all in rolled-back transactions. No real browser checkout was run on either |
 | Demo seed script | Run on staging: 72 guests, 72 seated, 34 partner links, 9 tables, 5 shapes, Premium pass attached |
 | Privacy, terms, help and universal-link URLs | All returned 200 |
 
