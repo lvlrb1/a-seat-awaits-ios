@@ -1,5 +1,7 @@
 # App Store listing
 
+**Applied in App Store Connect on 2026-11-30:** promotional text and description as written below. The name ("A Seat Awaits") and subtitle ("Wedding & event seating charts") already in App Store Connect were left as they are, so the keywords saved there are the variant that fits them: `guest list,table plan,floor plan,reception,planner,banquet,gala,qr code,table assignment,party,venue` (100 of 100). The name, subtitle and keywords below are the alternative, not applied. Screenshots were not replaced.
+
 Ready to paste into App Store Connect. Character counts are in brackets against Apple's limits.
 
 ## About the keywords

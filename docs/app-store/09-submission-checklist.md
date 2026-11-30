@@ -1,10 +1,35 @@
 # Submission checklist
 
+## Where this stands on 2026-11-30
+
+You asked for the forms to be updated and the app resubmitted. The forms are updated. **The resubmission has not happened**, for two reasons only you can clear.
+
+1. **Accept the updated Apple Developer Program License Agreement** at https://developer.apple.com/account (Account Holder only). Until then Apple refuses distribution signing, so build 15 could not be uploaded ("PLA Update available").
+2. **Record the app on a physical iPhone.** Apple's last message on the open submission (August 14, Guideline 2.1, Information Needed) asks for a screen recording from a physical device, starting at launch, showing sign-up, sign-in, account deletion, an in-app purchase with the subscription information, and the permission prompts. It was never answered. The review notes now answer the other seven items and say the recording is attached.
+
+Done in App Store Connect: promotional text, description (labels every paid feature, the July 2.3.2 issue), keywords, App Review notes, manual release, the two new age rating questions (No, still 4+), and the privacy label (Contacts and Photos or Videos added, eight data types).
+
+Not done: build 15 upload, selecting it on the version (build 14 is still attached), the recording, screenshots (the existing ones are still in place), and Submit.
+
+Build numbers: App Store Connect already holds builds 5 to 14 for version 1.0, so the branch is now build **15**, not 9. An archive of it was made and checked (production backend, debug hook absent) but not uploaded.
+
+### Recording shot list
+
+Record on the TestFlight build 15, with a sandbox Apple Account:
+1. Launch, create a new account, sign out, sign in as the demo account.
+2. Open the demo wedding: Guests, Tables, More, Find Table.
+3. Guests, Import, paste names, to show the AI permission sheet. Allow once.
+4. More, Share Event, save the QR image, to show the Photos prompt.
+5. Events, Create Event, to show the purchase screen with prices, terms and privacy links. Buy one pass and show Pro.
+6. Account, Data & Privacy, Delete Account, on the throwaway account from step 1, not the demo account.
+
+## The original checklist
+
 The steps only you can do, in order. Nothing has been submitted, released or merged.
 
 ## Before you build
 
-1. **Review the branch** `claude/ios-app-modernization-a9a38f` (build 9, on top of build 8) locally. It has not been pushed or merged. **Decide before pushing:** this repository is public on GitHub, and the branch describes a smaller billing hole that is still open (step 3). Push after the website fix, or strip that description first.
+1. **Review the branch** `claude/ios-app-modernization-a9a38f` (build 15, on top of build 8) locally. It has not been pushed or merged. **Decide before pushing:** this repository is public on GitHub, and the branch describes a smaller billing hole that is still open (step 3). Push after the website fix, or strip that description first.
 2. **Sign in as the demo account once.** The seed ([demo-account/seed-demo-event.sql](demo-account/seed-demo-event.sql)) was run on production on 2026-11-27 and the data was verified; the sign-in was not. If the event is ever deleted, re-run the script.
 3. **Close the remaining `stripe_customer_id` hole (website).** The guard on `legacy_free`, `is_owner`, `subscription_tier` and `subscription_status` is **live on production since 2026-11-27** ([migration](../../supabase/migrations/20261127000000_protect_user_billing_columns.sql)). `stripe_customer_id` was left writable so checkout keeps working: three website billing endpoints save it with the signed-in user's own session. The website change (lvlrb1/a-seat-awaits pull request 59) moved the nine writes to the service client and was merged to `dev`, `staging` and `main` on 2026-11-27 at your request; production is deployed. What is left: run one real checkout, then apply the second migration (`20261127010000_protect_user_stripe_customer_id.sql`) to staging and to production. An older open pull request, number 40, covers the same hole more broadly and now needs rebasing or closing. Also run one real checkout on the website to confirm nothing regressed; I verified with a code trace and database replays, not a purchase.
 4. **Confirm the privacy policy names the AI providers** (OpenAI and Anthropic through Vercel AI Gateway) and says analytics are optional.
@@ -16,7 +41,7 @@ The steps only you can do, in order. Nothing has been submitted, released or mer
 
 ## Build and test
 
-7. **Archive** the "A Seat Awaits" scheme (Release, production) in Xcode 27.2 and upload build 9.
+7. **Archive** the "A Seat Awaits" scheme (Release, production) in Xcode 27.2 and upload build 15.
 8. **TestFlight on a real iPhone:**
    - Sign in as the demo account and open the demo wedding.
    - Buy one Event Pass and Pro in the sandbox, then Restore Purchases. This was not possible in this pass.

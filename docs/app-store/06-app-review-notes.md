@@ -22,46 +22,60 @@ Because that account has no second pass, tapping Create Event shows the paywall,
 
 ## Notes for App Review
 
-Paste into App Store Connect, App Review Information, Notes. [2,960 of 4,000 characters]
+Saved in App Store Connect (App Review Information, Notes) on 2026-11-30. [3737 of 4,000 characters]
+
+The notes are laid out as answers to the eight items in Apple's Guideline 2.1 "Information Needed" message of August 14, 2026, which was still unanswered. Items 1 and 2 refer to a screen recording made on a physical iPhone. **That recording does not exist yet.** Attach it under App Review Information, Attachment, before resubmitting, or reword items 1 and 2.
 
 ```
-WHAT THE APP DOES
-A Seat Awaits is a seating-chart planner for weddings and events. A host lays out a floor plan, imports a guest list, assigns guests to tables, and shares a QR code so guests can look up their table. It is a native companion to our website, aseatawaits.com, and both use the same account.
+This note answers the eight items in your Guideline 2.1 request of August 14, in the same order.
 
-SIGNING IN
-Use the demo account in the sign-in fields above. Sign-in is email and password only; there is no third-party or social login.
+1. SCREEN RECORDING
+Attached under Attachment below. Recorded on a physical iPhone running this build, starting from launch.
 
-WHAT YOU WILL SEE
-The demo account opens on "Emma & James's Wedding", a finished chart with 72 seated guests.
-- Guests tab: search, filter, tap a guest to change their seat.
-- Tables tab: the floor plan. Tap a table to select it, tap again for its guests, drag to move, pinch to zoom.
+2. DEVICES TESTED
+The physical iPhone in the recording, and iOS 27.2 on iPhone 17e, iPhone 18 Pro, iPhone 18 Pro Max, iPhone Duo and iPad Pro 13-inch.
+
+3. WHAT THE APP DOES AND WHO IT IS FOR
+A Seat Awaits is a seating-chart planner for couples planning a wedding and for event planners and venues. Seating is usually worked out in spreadsheets and on paper. In the app a host lays out a floor plan to scale, imports a guest list, assigns guests to tables, and shares a QR code so guests can look up their own table. It is the native companion to our website, aseatawaits.com, and both use the same account.
+
+4. HOW TO ACCESS THE MAIN FEATURES
+Sign in with the demo account in the fields above. Sign-in is email and password only; there is no third-party login. The account opens on "Emma & James's Wedding", a finished chart with 72 seated guests. No sample files are needed.
+- Guests tab: search, filter, tap a guest to change their seat. Tap Import and paste a few names to try guest import.
+- Tables tab: the floor plan. Tap a table to select it, drag to move, pinch to zoom.
 - More tab: Share Event (guest QR code), Export, Collaborators.
 - Find Table tab: the lookup guests use. Search "Emma".
-On iPad and on iPhone Duo's inner display the guest list appears beside the floor plan, and a guest can be dragged onto a table.
+- On iPad and on iPhone Duo's inner display the guest list sits beside the floor plan, and a guest can be dragged onto a table.
+- Account deletion: Account tab, Data & Privacy, Delete Account. Please do not delete the demo account.
 
-PAID FEATURES AND PURCHASING
-The app is free to download. Creating an event requires either an Event Pass (consumable in-app purchase, one event, never expires; Starter, Standard, Premium) or the Pro auto-renewing subscription (monthly or yearly). Upgrading a pass to a higher tier is also an in-app purchase.
-- The demo event already has a complimentary Premium pass, so AI import, collaboration and export are unlocked on it.
-- To see purchasing: Events tab, Create Event. The demo account has no unused pass, so the paywall appears. Restore Purchases, Terms of Use and Privacy Policy are at the bottom of that screen.
-- All digital purchases in the app use In-App Purchase. There are no links to any other payment method.
+5. EXTERNAL SERVICES
+- Supabase: sign-in, database and server functions.
+- Apple In-App Purchase (StoreKit 2): every purchase in the app.
+- OpenAI and Anthropic, through Vercel AI Gateway: AI import only. Before first use the app shows what is sent, who receives it and why, and asks for permission (guideline 5.1.2(i)). Permission can be withdrawn in Account, Data & Privacy.
+- Resend: account and invitation emails.
+- PostHog: usage analytics, off until the user opts in. No tracking and no advertising.
+- Stripe is used only on our website, never in the app.
 
-CUSTOMERS WHO BOUGHT ON OUR WEBSITE
-Some customers bought the same passes or subscription on our website before the app existed. Under guideline 3.1.3(b) the app honors that access when they sign in. A customer with an active website subscription sees their plan as read-only status instead of purchase buttons, so they are never charged twice. Every tier sold on the website is also sold in the app through In-App Purchase.
+6. REGIONS
+The app works the same in every region. It is in English.
 
-AI IMPORT AND DATA SHARING
-AI import sends the guest list or floor plan the user chooses to third-party AI services (OpenAI and Anthropic, through Vercel AI Gateway) to read it. Before the first use the app shows what is sent, who receives it and why, and asks for permission (guideline 5.1.2(i)). To see it: Guests tab, Import, paste a few names, Submit. The permission can be withdrawn in Account, Data & Privacy.
+7. REGULATED CONTENT
+None. The app is not in a regulated industry and contains no protected third-party material.
 
-ANALYTICS
-Usage analytics are off until the user opts in, and can be turned off in Account, Data & Privacy. The app does not track users and has no advertising.
+8. IN-APP PURCHASES
+Creating an event requires one of:
+- Event Pass, a consumable for one event that never expires: Starter (up to 50 guests), Standard (up to 150, with AI import), Premium (up to 500, with AI import and collaboration). Three more consumables upgrade a pass to a higher tier.
+- Pro, an auto-renewing subscription, monthly or yearly, for planners and venues: up to 100 events, 1,000 guests per event, AI import and collaboration.
+Where to find them: Events tab, Create Event. The demo account has no unused pass, so the purchase screen appears, with Restore Purchases, Terms of Use and Privacy Policy at the bottom. Also Account tab, Plan & Billing. Pass upgrades are in an event's More tab under Upgrade Pass; the demo event is already on the top tier, so it shows none.
+The demo event has a complimentary Premium pass, so AI import, collaboration and export are unlocked on it.
 
-DELETING AN ACCOUNT
-Account tab, scroll to the bottom, Delete Account. It asks for a typed confirmation and deletes the account and its data from within the app. Please do not delete the demo account during review.
+CUSTOMERS WHO BOUGHT ON OUR WEBSITE (guideline 3.1.3(b))
+Some customers bought the same passes or subscription on our website before the app existed. The app honors that access when they sign in and shows their plan as read-only status, so they are never charged twice. Every tier sold on the website is also sold in the app through In-App Purchase. The app contains no links to any other payment method.
 
 CONTACT
 support@aseatawaits.com
 ```
 
-Before pasting, check three statements against what is true on the day:
+Before resubmitting, check three statements against what is true on the day:
 - The demo event exists (run the seed first).
 - The paywall is reachable from Create Event for the demo account (it is, as long as the account has no unused pass).
 - The review contact details in App Store Connect are current.
