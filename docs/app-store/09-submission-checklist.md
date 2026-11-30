@@ -2,16 +2,15 @@
 
 ## Where this stands on 2026-11-30
 
-You asked for the forms to be updated and the app resubmitted. The forms are updated. **The resubmission has not happened**, for two reasons only you can clear.
+You asked for the forms to be updated and the app resubmitted. The forms are updated and build 15 is uploaded and attached to version 1.0. **The resubmission has not happened**, because one thing only you can do is still missing.
 
-1. **Accept the updated Apple Developer Program License Agreement** at https://developer.apple.com/account (Account Holder only). Until then Apple refuses distribution signing, so build 15 could not be uploaded ("PLA Update available").
-2. **Record the app on a physical iPhone.** Apple's last message on the open submission (August 14, Guideline 2.1, Information Needed) asks for a screen recording from a physical device, starting at launch, showing sign-up, sign-in, account deletion, an in-app purchase with the subscription information, and the permission prompts. It was never answered. The review notes now answer the other seven items and say the recording is attached.
+**Record the app on a physical iPhone.** Apple's last message on the open submission (August 14, Guideline 2.1, Information Needed) asks for a screen recording from a physical device, starting at launch, showing sign-up, sign-in, account deletion, an in-app purchase with the subscription information, and the permission prompts. It was never answered. The review notes now answer the other seven items and say the recording is attached. Attach it under App Review Information, Attachment, then press "Update Review" on the version page and resubmit from the App Review page.
 
-Done in App Store Connect: promotional text, description (labels every paid feature, the July 2.3.2 issue), keywords, App Review notes, manual release, the two new age rating questions (No, still 4+), and the privacy label (Contacts and Photos or Videos added, eight data types).
+Done in App Store Connect: promotional text, description (labels every paid feature, the July 2.3.2 issue), keywords, App Review notes, manual release, the two new age rating questions (No, still 4+), the privacy label (Contacts and Photos or Videos added, eight data types), and build 15 selected in place of build 14. The six passes, two subscriptions and the subscription group are all "Ready for Review" in the same submission.
 
-Not done: build 15 upload, selecting it on the version (build 14 is still attached), the recording, screenshots (the existing ones are still in place), and Submit.
+Not done: the recording, screenshots (the existing ones are still in place), and Submit.
 
-Build numbers: App Store Connect already holds builds 5 to 14 for version 1.0, so the branch is now build **15**, not 9. An archive of it was made and checked (production backend, debug hook absent) but not uploaded.
+Build numbers: App Store Connect already held builds 5 to 14 for version 1.0, so the branch is build **15**, not 9. It was uploaded on 2026-11-30 after you accepted the updated Program License Agreement, and it is in TestFlight for the Dev Team group (production backend, debug hook absent).
 
 ### Recording shot list
 
