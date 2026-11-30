@@ -31,3 +31,6 @@ Config/Secrets.*.plist
 
 # Supabase CLI local cache
 supabase/.temp/
+
+# App Review walkthrough video (contains an account email; keep out of the public repo)
+docs/app-store/review-recording/

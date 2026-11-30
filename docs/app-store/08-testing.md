@@ -65,6 +65,23 @@ Say so plainly rather than let the list above imply more than it covers.
 | **A physical iPhone Duo** | Simulator only | If you have one |
 | **Production backend** | Everything ran against staging. The Release build was compiled, not run | TestFlight |
 
+## Added on 2026-11-30, while recording the App Review walkthrough
+
+Seen working on the iPhone 18 Pro simulator (iOS 27.2), development build, staging:
+
+| Item | Result |
+|---|---|
+| Sign-up with a new account | Works; lands on the dashboard with the sample event |
+| Analytics opt-in card, and the Data & Privacy switches | Both shown; "No Thanks" leaves analytics off |
+| Purchase screen | Products and prices load from the StoreKit test file; the Pro yearly sheet opens and cancels cleanly. No purchase was completed |
+| Auto-seat on real data | "Seat the remaining 4" seated 4 guests, with Undo offered |
+| Tablemates switch | Turns on, with the confirmation line |
+| In-app account deletion | Deleted the throwaway account end to end; the database rows are gone |
+| Sign-in with an existing account | Works |
+| AI import permission sheet on iPhone | Shown after Submit; "Not Now" returns to the form. Nothing was sent to AI |
+
+Still not tested: a completed purchase, Restore, offline, VoiceOver, a physical device, and anything against production.
+
 ## Environment notes
 
 - The Duo simulator needs the iOS 27.1 runtime or later; 27.2 was downloaded for this.
