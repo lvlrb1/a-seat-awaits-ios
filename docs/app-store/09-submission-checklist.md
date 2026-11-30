@@ -2,9 +2,13 @@
 
 ## Where this stands on 2026-11-30
 
-The forms are updated, build 15 is uploaded and attached to version 1.0, and a walkthrough video exists. **The resubmission has not happened.** One step is left before it can:
+The forms are updated, build 15 is attached to version 1.0, the walkthrough video is attached, and both Apple agreements (Program License, Paid Apps) were accepted on 2026-11-30. **The resubmission has not happened.** One decision is left:
 
-**Attach the video.** On the version page, App Review Information, Attachment, choose `docs/app-store/review-recording/a-seat-awaits-walkthrough.mp4` and press Save. I could not attach it: the browser I was given has no file upload.
+**China mainland declarations.** "Update Review" answers "Unable to Add for Review" until two questions under App Compliance are answered:
+1. Security Assessment: "Does your app include features that require a security assessment in China mainland?" (Apple's examples: end-to-end encrypted messaging, distribution of AI-generated content.)
+2. AI Generated or Synthetic Content: "Does your app offer AIGC services in China mainland?" (Apple's examples: AI chatbots, AI image or video generation or processing.)
+
+The app's AI import sends a guest list or a floor-plan image to AI models to read it. Whether that counts is a legal judgment. Answering Yes requires Chinese regulatory filings you do not have. The alternative that needs no judgment is to remove China mainland from the app's availability (Pricing and Availability, Manage) and answer No to both.
 
 What the video is: 3 min 30 s, recorded on 2026-11-30 in the iOS Simulator (iPhone 18 Pro, iOS 27.2) on the development build against staging, with idle pauses trimmed. It shows launch, sign-up, the purchase screen, the Pro subscription sheet (StoreKit test environment, cancelled), the sample event, auto-seat, the floor plan, QR sharing, guest lookup, Data & Privacy, account deletion, sign-in and the AI import permission sheet. The review notes say plainly that it is a simulator recording. Apple's message asked for a physical device, so they may ask again; the shot list below is for that case.
 
