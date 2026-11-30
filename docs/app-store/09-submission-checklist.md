@@ -2,13 +2,17 @@
 
 ## Where this stands on 2026-11-30
 
-The forms are updated, build 15 is attached to version 1.0, the walkthrough video is attached, and both Apple agreements (Program License, Paid Apps) were accepted on 2026-11-30. **The resubmission has not happened.** One decision is left:
+**Resubmitted.** Version 1.0 build 15, the six Event Passes, the two Pro subscriptions and the subscription group went back to App Review on 2026-11-30 at 4:29 PM and show "Waiting for Review". You asked for this; it replaces the earlier instruction not to submit. Release is set to **manual**, so approval alone will not put the app on the store.
 
-**China mainland declarations.** "Update Review" answers "Unable to Add for Review" until two questions under App Compliance are answered:
-1. Security Assessment: "Does your app include features that require a security assessment in China mainland?" (Apple's examples: end-to-end encrypted messaging, distribution of AI-generated content.)
-2. AI Generated or Synthetic Content: "Does your app offer AIGC services in China mainland?" (Apple's examples: AI chatbots, AI image or video generation or processing.)
+What it took on the day, beyond the forms:
+- Both Apple agreements (Program License, Paid Apps) had new versions, which you accepted.
+- App Store Connect required two China mainland declarations. At your direction, China mainland was removed from availability (174 countries or regions now) and both declarations (Security Assessment, AI Generated or Synthetic Content) were answered No.
+- The walkthrough video is attached under App Review Information.
 
-The app's AI import sends a guest list or a floor-plan image to AI models to read it. Whether that counts is a legal judgment. Answering Yes requires Chinese regulatory filings you do not have. The alternative that needs no judgment is to remove China mainland from the app's availability (Pricing and Availability, Manage) and answer No to both.
+Watch for:
+- **A request for a physical-device recording.** Apple asked for one; what is attached is a simulator recording, and the notes say so. The shot list below is for that case.
+- **The demo account.** Its data was verified on production, but nobody has signed in to it in the app since it was seeded.
+- **Purchases.** No purchase has been completed on build 15 in the sandbox.
 
 What the video is: 3 min 30 s, recorded on 2026-11-30 in the iOS Simulator (iPhone 18 Pro, iOS 27.2) on the development build against staging, with idle pauses trimmed. It shows launch, sign-up, the purchase screen, the Pro subscription sheet (StoreKit test environment, cancelled), the sample event, auto-seat, the floor plan, QR sharing, guest lookup, Data & Privacy, account deletion, sign-in and the AI import permission sheet. The review notes say plainly that it is a simulator recording. Apple's message asked for a physical device, so they may ask again; the shot list below is for that case.
 
